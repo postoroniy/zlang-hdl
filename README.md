@@ -4,17 +4,15 @@ ZLang HDL is an experimental hardware description language with exact types,
 explicit cycle/clock semantics, reusable protocols and verification-aware
 implementation selection. Direct SystemVerilog is the production RTL backend.
 
-**Alpha candidate: 0.1.0a24.** Unsupported combinations fail closed.
+**Public alpha release: 0.1.0a24.** Unsupported combinations fail closed.
 The supported native platform is Linux x86-64 (including WSL2), CPython
 `>=3.12,<3.13`. Native simulation needs the matching runtime wheel.
-A checked-in candidate is not a published tag or Release.
 
-`0.1.0a24` is the final planned public alpha release. Until publication it remains
-an alpha candidate. This repository remains available for use, reproducibility
-and historical reference. No further public feature releases or ongoing support
-are committed. Maintainers may review bug and security reports at their
-discretion. Future active compiler development is private and independent.
-Existing licence grants remain unchanged.
+ZLang HDL is maintained on a best-effort basis. Future public releases may be
+published occasionally, depending on maintainer availability, user feedback and
+requests. There is no regular release schedule or guarantee of ongoing support.
+Maintainers may review bug and security reports at their discretion. Existing
+licence grants remain unchanged.
 
 ## Start here
 
