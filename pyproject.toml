@@ -47,7 +47,7 @@ native = [
 ]
 test = [
     "build==1.6.1",
-    "PyYAML==6.0.3",
+    "PyYAML==6.0.4",
     "pytest>=8,<10",
     "pytest-xdist>=3.6,<4",
     "setuptools>=77",
