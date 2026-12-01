@@ -352,12 +352,21 @@ def _github_integration_merge(root: Path, policy: dict) -> str | None:
             and os.environ.get("GITHUB_SHA") == parents[0]
             and all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value)
                     for value in (base, head))
-            and parents[1:] == [base, head] and base != head
+            and parents[2] == head and base != head
         )
     except (KeyError, TypeError, ValueError, OSError) as error:
         raise BoundaryError("invalid GitHub PR integration context") from error
     if not valid:
         raise BoundaryError("GitHub PR integration context does not match checkout")
+    # A PR event can retain the prior base SHA after main moves. Admit the
+    # actual first parent only when the checkout's fetched main ref names it
+    # exactly and the event base is its ancestor. All content and history
+    # checks below still apply to the actual merge parents.
+    if parents[1] != base:
+        if _git(root, "rev-parse", "refs/remotes/origin/main") != parents[1]:
+            raise BoundaryError("PR integration first parent does not match fetched main")
+        _git(root, "merge-base", "--is-ancestor", base, parents[1])
+        base = parents[1]
     origin = _git(root, "remote", "get-url", "origin").removesuffix(".git")
     if origin != f"https://github.com/{repository}":
         raise BoundaryError("GitHub PR integration repository does not match origin")
