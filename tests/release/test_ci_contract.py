@@ -121,7 +121,7 @@ def test_dependency_pins_have_one_repository_owner() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     test_dependencies = set(project["project"]["optional-dependencies"]["test"])
     assert "build==1.6.1" in test_dependencies
-    assert "PyYAML==6.0.3" in test_dependencies
+    assert "PyYAML==6.0.4" in test_dependencies
     status = json.loads((ROOT / "release/status.json").read_text(encoding="utf-8"))
     _check_solver_pin(project, status["eda_toolchain"])
     assert project["project"]["optional-dependencies"]["formal"] == [
