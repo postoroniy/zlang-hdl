@@ -53,11 +53,11 @@ RUNTIME_PACKAGES = {
     "brace-expansion": "5.0.12",
     "minimatch": TOOLCHAIN["minimatch"],
     "semver": "7.8.5",
-    "vscode-jsonrpc": "10.0.0",
+    "vscode-jsonrpc": "10.0.2",
     "vscode-languageclient": TOOLCHAIN["vscodeLanguageClient"],
-    "vscode-languageserver-protocol": "3.18.5",
+    "vscode-languageserver-protocol": "3.18.7",
     "vscode-languageserver-textdocument": "1.0.16",
-    "vscode-languageserver-types": "3.18.5",
+    "vscode-languageserver-types": "3.18.6",
 }
 VSIX_NS = "http://schemas.microsoft.com/developer/vsx-schema/2011"
 CONTENT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
