@@ -246,6 +246,18 @@ def test_exact_github_integration_checks_both_histories(tmp_path, monkeypatch):
         validate_history(tmp_path, p)
 
 
+
+def test_github_pr_stale_event_base_uses_exact_fetched_main(tmp_path, monkeypatch):
+    p, event, path = _github_merge(tmp_path, monkeypatch)
+    base = event["pull_request"]["base"]["sha"]
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", base)
+    event["pull_request"]["base"]["sha"] = p["public_base"]
+    path.write_text(json.dumps(event))
+    assert validate_history(tmp_path, p) == 3
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", p["public_base"])
+    with pytest.raises(BoundaryError, match="fetched main"):
+        validate_history(tmp_path, p)
+
 @pytest.mark.parametrize("mutation", (
     "missing_event", "number", "repository", "base_repository", "head", "swapped",
     "sha", "ref", "origin", "wrong_tree",
