@@ -250,6 +250,18 @@ def _tree_delta(repository: str, before: str, after: str) -> dict:
             if old.get(path) != new.get(path)}
 
 
+def _endorsed_squash_delta(source: dict, merged: dict, parent_to_source: dict) -> bool:
+    """Require exact endorsed changes, permitting already-landed source results.
+
+    All records include Git mode and object identity. A missing source change is
+    safe only when the merge parent already has the final source entry, including
+    an absent entry for a deletion. Unexpected or altered landing changes fail.
+    """
+    if any(path not in source or change != source[path] for path, change in merged.items()):
+        return False
+    return not (source.keys() - merged.keys()) & parent_to_source.keys()
+
+
 def _squashed_originals(repository: str, identity: str) -> list[str]:
     merged = _github_commit_fields(repository, identity, _SQUASH_FIELDS)
     error = ReviewCommitAuditError(f"cannot verify Dependabot squash tree and PR for {identity}")
@@ -279,10 +291,18 @@ def _squashed_originals(repository: str, identity: str) -> list[str]:
                 raise error
             shas.append(sha)
             parent = {"oid": sha, "tree": original["tree"]}
-        if source_trees != merge_trees and (
-            same_parent or _tree_delta(repository, *source_trees) != _tree_delta(repository, *merge_trees)
-        ):
-            raise error
+        if source_trees != merge_trees:
+            if same_parent:
+                raise error
+            source_delta = _tree_delta(repository, *source_trees)
+            merge_delta = _tree_delta(repository, *merge_trees)
+            if source_delta != merge_delta:
+                if any(path not in source_delta or change != source_delta[path]
+                       for path, change in merge_delta.items()):
+                    raise error
+                parent_to_source = _tree_delta(repository, merge_trees[0], source_trees[1])
+                if not _endorsed_squash_delta(source_delta, merge_delta, parent_to_source):
+                    raise error
         return shas
     except ReviewCommitAuditError:
         raise

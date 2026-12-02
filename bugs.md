@@ -15,6 +15,8 @@ When updating an entry, retain its ID, the affected build, the reproducer, the e
 
 | ID | Status | Finding and next check |
 | --- | --- | --- |
+| PROVENANCE-ALREADY-LANDED | `[fixed]` | Public `9f0dbe1f` rejected a Dependabot squash when two endorsed paths were already present with identical Git objects and modes. The audit now checks those exact entries and rejects extra or altered changes. [Regression](tests/release/test_review_commit_audit.py) · [Failed hosted run](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914386) |
+| EDA-COLD-VERILATOR | `[ need to check]` | The [first Pinned EDA attempt](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914325/attempts/1) timed out on a cold Verilator build at 15 seconds. The [same-SHA retry](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914325/attempts/2) passed the isolated test, remaining regression, performance and Gowin/Lattice qualification with unchanged limits. The original timeout cause remains unknown. |
 | MATH-ARCH-TIMEOUT | `[ need to check]` | The a3 notes record a timeout for a separate architecture equivalence check. The public example records a depth-10 result for `MathExplore`. To resolve the older report, identify the original `MathArchitecture` topology and compare its candidate and proof relation with an a24 result. The guide gives the bounded command for the selected topology. The cause of the historical timeout is open. [Original report](https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/CHANGELOG.md#L1200) · [Example and command](https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/examples/verification/math-exploration.md#L195) |
 
 ## Fixes after a24

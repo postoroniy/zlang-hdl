@@ -290,11 +290,63 @@ def test_dependabot_squash_replays_each_endorsement_and_the_complete_tree(monkey
     landing["tree"] = {"oid": "5" * 40}
     file = {"path": "lock", "type": "blob", "mode": "100644", "sha": "4" * 40}
     extra = {**file, "path": "unendorsed"}
+    already = {**file, "path": "already-landed", "sha": "2" * 40}
+    already_responses = [{"sha": oid * 40, "truncated": False, "tree": entries}
+                         for oid, entries in (("8", []), ("f", [file, already]),
+                                              ("6", [already]), ("5", [file, already]),
+                                              ("6", [already]), ("f", [file, already]))]
+    assert run(merged, push_evidence, advanced, *already_responses,
+               bot_commit, original_push, human) == (sha,)
     responses = [{"sha": oid * 40, "truncated": False, "tree": entries}
                  for oid, entries in (("8", []), ("f", [file]), ("6", []), ("5", [file, extra]))]
     with pytest.raises(ReviewCommitAuditError, match="squash tree"):
         run(merged, push_evidence, advanced, *responses)
 
+
+
+def test_squash_already_landed_paths_require_exact_result_and_no_extra_delta():
+    old, new, unrelated = ("100644", "1" * 40), ("100755", "2" * 40), ("100644", "3" * 40)
+    source = {"pin": (old, new), "already": (old, new), "deleted": (old, None)}
+    landed = {"pin": (old, new)}
+    assert audit._endorsed_squash_delta(source, landed, {"unrelated": (old, unrelated)})
+    assert not audit._endorsed_squash_delta(source, landed, {"already": (new, unrelated)})
+    assert not audit._endorsed_squash_delta(source, landed, {"deleted": (None, old)})
+    assert not audit._endorsed_squash_delta(source, {**landed, "extra": (None, new)}, {})
+    assert not audit._endorsed_squash_delta(source, {"pin": (unrelated, new)}, {})
+    assert not audit._endorsed_squash_delta(source, {"pin": (old, unrelated)}, {})
+    assert not audit._endorsed_squash_delta(source, {"pin": (old, ("100644", "2" * 40))}, {})
+
+
+def test_dependabot_squash_accepts_only_exact_already_landed_paths(monkeypatch):
+    repo = {"nameWithOwner": "owner/repo"}
+    original_base = {"oid": "a" * 40, "tree": {"oid": "1" * 40}}
+    original = {"oid": "b" * 40, "tree": {"oid": "2" * 40},
+                "parents": {"nodes": [original_base]}}
+    pr = {"merged": True, "mergeCommit": {"oid": "c" * 40}, "baseRefName": "main",
+          "headRefOid": original["oid"], "baseRepository": repo, "headRepository": repo,
+          "author": {"__typename": "Bot", "login": "dependabot", "databaseId": 49699333},
+          "commits": {"totalCount": 1, "nodes": [{"commit": original}]}}
+    landing = {"parents": {"nodes": [{"oid": "d" * 40, "tree": {"oid": "3" * 40}}]},
+               "tree": {"oid": "4" * 40}, "associatedPullRequests": {"nodes": [pr]}}
+    monkeypatch.setattr(audit, "_github_commit_fields", lambda *args: landing)
+    old = ("100644", "a" * 40)
+    new = ("100644", "b" * 40)
+    source = {"changed": (old, new), "present": (old, new)}
+    landing_delta = {"changed": (old, new)}
+    parent_delta = {"unrelated": (old, new)}
+    def delta(_repo, before, after):
+        return {("1" * 40, "2" * 40): source,
+                ("3" * 40, "4" * 40): landing_delta,
+                ("3" * 40, "2" * 40): parent_delta}[(before, after)]
+    monkeypatch.setattr(audit, "_tree_delta", delta)
+    assert audit._squashed_originals("owner/repo", "c" * 40) == [original["oid"]]
+    parent_delta["present"] = (new, ("100755", new[1]))
+    with pytest.raises(ReviewCommitAuditError):
+        audit._squashed_originals("owner/repo", "c" * 40)
+    parent_delta.clear()
+    landing_delta["unexpected"] = (None, new)
+    with pytest.raises(ReviewCommitAuditError):
+        audit._squashed_originals("owner/repo", "c" * 40)
 
 def test_dependabot_squash_delta_compares_exact_paths_modes_and_objects(monkeypatch):
     def entry(path, sha, mode="100644", kind="blob"):

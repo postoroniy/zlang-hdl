@@ -11,6 +11,9 @@ incompatible input explicitly.
 
 ## Unreleased
 
+- Verify already-landed Dependabot squash changes by exact Git object and mode
+  while rejecting altered or unendorsed changes.
+
 - Reject a repeated struct constructor field at its second occurrence, including
   in generic constructors and shorthand initializers (STRUCT-DUP-FIELD).
 - Evaluate static vector and tuple selections, struct fields and concatenation
