@@ -237,6 +237,12 @@ def _lock_external_mappings(manifest: ProjectManifest) -> tuple[LockedExternalMa
             mapping.physical_module,
             mapping.ports,
             sources,
+            mapping.memory_collision,
+            mapping.memory_write_priority,
+            mapping.model_identity,
+            mapping.operation,
+            mapping.memory_width, mapping.memory_depth, mapping.memory_latency,
+            mapping.memory_reset, mapping.memory_initial_value,
         ))
     return tuple(mappings)
 

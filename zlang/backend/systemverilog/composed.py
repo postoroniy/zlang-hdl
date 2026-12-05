@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Callable
 
+from zlang.ir import cdc as ir_cdc
 from zlang.ir import expressions as ir_expr
 from zlang.ir.expressions import Expression
 from zlang.ir import interfaces as ir_interfaces
@@ -270,7 +271,8 @@ def emit_composed_design(module: ir_module.Module, rendering: ComposedRendering)
                 )
             definitions.append(
                 _emit_composed_component(
-                    emitted_current, name, child_names, rendering
+                    emitted_current, name, child_names, rendering,
+                    semantic_domains=current.clock_domains,
                 )
             )
 
@@ -845,6 +847,8 @@ def _emit_composed_component(
     component_name_: str,
     child_names: dict[str, str],
     rendering: ComposedRendering,
+    *,
+    semantic_domains: tuple[ir_cdc.ClockDomain, ...],
 ) -> str:
     local_names = emission_context.cached_module_rtl_names(module)
     identifier = sv_rendering._identifier
@@ -1123,9 +1127,13 @@ def _emit_composed_component(
             )
         elif child.clock_domains:
             parent_domains = {item.clock: item for item in module.clock_domains}
+            # Compare source contracts before the emission-only native-release
+            # ABI is applied. Nested parents already receive conditioned reset;
+            # their physical domains must not be compared with semantic children.
+            source_domains = {item.clock: item for item in semantic_domains}
             for child_domain in child.clock_domains:
                 parent_domain = parent_domains.get(child_domain.clock)
-                if parent_domain != child_domain:
+                if parent_domain is None or source_domains.get(child_domain.clock) != child_domain:
                     raise SystemVerilogEmissionError(
                         f"sequential child '{owner}' domain '{child_domain.clock}' "
                         "has no exact parent clock/reset contract"

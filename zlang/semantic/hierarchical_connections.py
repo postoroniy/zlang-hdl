@@ -412,6 +412,8 @@ class HierarchicalConnectionAnalyzer:
             for index in range(length):
                 owner = f"{array}[{index}]"
                 child = child_irs[owner]
+                if child.aggregate_protocol_endpoints:
+                    continue
                 if not child.ports or any(
                     port.protocol is not ir_interfaces.InterfaceProtocol.READY_VALID
                     for port in child.ports

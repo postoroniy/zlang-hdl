@@ -231,3 +231,17 @@ pre-edge structured logs and explicit EOF behavior. Activation requires a named
 `simulation` block and channel bindings; inactive blocks do not alter hardware.
 The runnable `examples/simulation_io.zhl` includes reset, stalls and drain;
 VS Code provides **Debug simulation I/O**. Use fresh file outputs or console `-`.
+
+## Project-defined physical mappings
+
+For user-supplied HDL modules and memory macros, read the
+[hierarchy and mapping guide](docs/hierarchy-protocols.md) and
+[project lock contract](docs/projects-dependencies.md). Select a mapping
+explicitly in a project profile, pin the exact sources and model identity,
+and preserve the module's port, clock/reset, timing and memory collision
+contracts. The current direct-memory selection is limited to the root-level
+1RW shape described there; other shapes may require a supported named wrapper.
+`generic`, `preferred`, and `required` have different fallback behavior.
+Native simulation uses the ZLang model; RTL comparison exercises the selected
+HDL. A user-supplied model or matching pin names is not proof that a physical
+macro is equivalent, synthesizable, or qualified for a foundry.

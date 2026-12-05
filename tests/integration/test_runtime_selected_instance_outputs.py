@@ -12,6 +12,7 @@ import pytest
 from zlang.backend.systemverilog import emit_artifact as emit_sv_artifact
 from zlang.compiler import compile_source
 from zlang.ir import RuntimeIndex
+from zlang.semantic import SemanticError
 from zlang.ir.recursive_formal import build_recursive_formal_design
 from zlang.native_simulation import simulate, simulate_cycles
 from zlang.toolchain import lint_with_verilator
@@ -305,3 +306,65 @@ def test_stateful_runtime_selection_direct_sv_simulates_reset_and_selector_chang
     rtl.write_text(artifact.text)
     lint_with_verilator((rtl,), "RuntimeSelectedCounters")
     _run_stateful((rtl,), tmp_path, "direct")
+
+
+@pytest.mark.parametrize("kind", ("u2", "bits<2>"))
+def test_child_owned_index_uses_conservative_type_range_in_all_engines(tmp_path, kind):
+    from zlang import sim
+    from tests.simulation.differential import run_differential
+
+    source = f"""module Index {{in x:{kind} out index:{kind} index=x}}
+ module Top {{in x:{kind} in values:vec<4,u8> out y:u8 c:Index{{x}} y=values[c.index]}}"""
+    path = tmp_path / "index.zhl"
+    path.write_text(source)
+    events = [{"set": {"x": i, "values": [17, 34, 68, 136]}} for i in range(4)]
+    trace = run_differential(
+        path, top="Top", events=events, directory=tmp_path, timeout=30
+    )
+    assert [row["y"] for row in trace.native] == [17, 34, 68, 136]
+    assert trace.native == trace.direct_sv
+    rtl = tmp_path / "index.sv"
+    rtl.write_text(emit_sv_artifact(compile_source(source, top="Top").ir).text)
+    tb = tmp_path / "tb.sv"
+    tb.write_text("""module tb;reg[1:0]x;reg[3:0][7:0]values;
+ wire[7:0]y;Top dut(.*);initial begin values={8'd136,8'd68,8'd34,8'd17};
+ for(integer i=0;i<4;i=i+1)begin x=i;#1;if(y!==values[i])$fatal(1,"child index");end
+ $finish;end endmodule""")
+    subprocess.run(
+        [
+            "iverilog",
+            "-g2012",
+            "-s",
+            "tb",
+            "-o",
+            str(tmp_path / "sim"),
+            str(rtl),
+            str(tb),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=30,
+    )
+    subprocess.run(
+        ["vvp", str(tmp_path / "sim")], check=True, capture_output=True, timeout=30
+    )
+    with sim.compile(path, top="Top", logic_state=True).create() as dut:
+        dut.set("values", [17, 34, 68, 136])
+        dut.set_logic("x", "xx")
+        assert dut.eval()["y"].to_bits() == "xxxxxxxx"
+    from zlang.formal import run_verilog_formal
+    from zlang.ir.formal import FormalStatus, ProofMode
+
+    contract = """module contract(input[1:0]x,input[3:0][7:0]values);
+ wire[7:0]y;Top dut(.*);always @* assert(y==values[x]);endmodule"""
+    proof = run_verilog_formal(
+        rtl.read_text() + contract, top="contract", property_id="child.index.range",
+        mode=ProofMode.PROVE, depth=8, timeout_seconds=30, solver="z3",
+        systemverilog=True, flatten=True, work_directory=tmp_path / "proof",
+    )
+    assert proof.status is FormalStatus.PROVEN, proof.reason
+    unsafe = source.replace(kind, "u3")
+    with pytest.raises(SemanticError, match="not provably within|not.*within"):
+        compile_source(unsafe, top="Top")
+    with pytest.raises(SemanticError, match="unsigned"):
+        compile_source(source.replace(kind, "s2"), top="Top")

@@ -46,6 +46,8 @@ def resolve_external_model_function(
             if module.external_origin is not None or module.name_origin is not None
             else None,
         )
+    if module.external_stateful_model:
+        return None
     model = next(
         (item for item in functions if item.name == module.external_model),
         None,

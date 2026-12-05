@@ -312,6 +312,7 @@ def build_direct_sv_dag_plan(
     aggregate_field_selections: set[str] = set()
     runtime_struct_field_selections: set[str] = set()
     dynamic_index_prefixes: set[str] = set()
+    static_slice_prefixes: set[str] = set()
     full_value_uses: set[str] = set()
     sizes: dict[str, int] = {}
     payload_cache: dict[int, str] = {}
@@ -355,6 +356,11 @@ def build_direct_sv_dag_plan(
             # vector as one backend-local value so every emitter can render a
             # simple reference without changing index order or element width.
             dynamic_index_prefixes.add(identity_of(value.expression))
+        if isinstance(value, expr.Slice) and expression_children(value.expression):
+            # A narrow enclosing packed/bitwise context can resize a compound
+            # shift even through sized casts in supported synthesis frontends.
+            # Give the exact source its own width before selecting its bits.
+            static_slice_prefixes.add(identity_of(value.expression))
         if (
             isinstance(value, expr.FieldAccess)
             and isinstance(value.expression, expr.RuntimeIndex)
@@ -399,6 +405,7 @@ def build_direct_sv_dag_plan(
                 and identity in full_value_uses
             )
             or identity in dynamic_index_prefixes
+            or identity in static_slice_prefixes
             or (
                 fanout[identity] > 1
                 and size_of(value) >= minimum_shared_size

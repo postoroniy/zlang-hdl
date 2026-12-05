@@ -105,6 +105,12 @@ The bounded supported form covers:
   scalar or direct-ready-valid hierarchy. Inner compile-time scalar arrays are
   retained as distinct physical paths rather than flattened by generated name.
 
+Arrays of children with named aggregate ready/valid endpoints also support
+explicit, compile-time indexed member drivers and observations. Every physical
+child must have each parent-owned ready/valid signal driven exactly once.
+Dynamic instance selection, non-ready/valid aggregate members and aggregate
+endpoint connections for this profile remain unsupported.
+
 The first-level request/response profile is also bounded and explicit. Each
 array child has exactly one `ordering in_order` endpoint plus scalar wire ports,
 and each connection names compile-time indexed requester and responder elements:
@@ -155,9 +161,71 @@ The concise source form is
 The applied interface and model produce one exact semantic signature. Physical
 SystemVerilog is supplied separately through a hash-validated
 `ExternalPhysicalMapping`; inline HDL never defines ZLang semantics. The
-supported form has non-parameterized, clockless scalar inputs and one scalar
-output in Direct-SV. State, protocols, arrays, and generic external
-components fail closed.
+combinational form has non-parameterized, clockless scalar inputs and one
+scalar output in Direct-SV.
+
+A clocked external memory may instead use a model module declared in the same
+source file and implementing the same named interface. The supported model has
+one clock domain, one synchronous read/write memory port, one direct scalar
+read-data output, `read_latency 1`, preserved memory contents on reset, and
+`timing { latency 1 ii 1 }`. Memory controls must be direct scalar interface
+inputs or constants. Read enable holds the previous output when deasserted;
+reset and collision behavior follow the model. A same-clock 2RW model may
+instead expose one direct scalar read-data output per port; it must use `old`
+collision. Two read/write ports require a complete write priority; a same-clock
+one-read/write plus one-read-only configuration has a single writer and does
+not use write priority. Other stateful shapes and 2RW `new`
+or `no_change` collisions are not supported by this profile.
+
+The selected project profile must use a locked external mapping whose
+`memory-collision` is `old`, `new`, or `no_change`, matching the model. The
+mapping's source hash and declared policy are checked, but do not prove that
+an arbitrary physical macro implements the declared behavior; verify the
+actual macro against the model. For 2RW, also specify `memory-write-priority`
+in the mapping as an array of the model port names, highest priority first; for
+example, `memory-write-priority = ["a", "b"]`. The lock binds this order. Standalone native simulation executes the
+ZLang model without requiring a physical mapping. Stateful output sample timing
+is conservatively unknown between accepted reads, including hold cycles.
+
+A project may define multiple physical mappings for the same logical extern
+and select one mapping in each named profile, allowing the same ZLang memory
+model to target different FPGA or ASIC wrappers. A single profile must select
+at most one mapping for that logical module. These mappings are explicit:
+unlike built-in BRAM architectures, they do not automatically select a memory
+macro for an ordinary ZLang `memory` declaration. The user-provided HDL wrapper
+must implement the model's reset, initialization, enable, collision and write
+priority behavior; pin polarity or macro-specific timing adapters belong in
+that wrapper. Physical FPGA resource inference and ASIC signoff are separate
+from validating the ZLang/RTL behavior.
+
+A bounded ordinary module with a named interface and scalar wire ports can
+also be selected by an external mapping without rewriting it as `extern`.
+Set `logical-module` to its module name and provide its exact `model-identity`.
+For a locked project, obtain that identity from the unselected original model:
+
+```python
+from zlang.compiler import compile_file
+from zlang.backend.external import ordinary_module_contract
+result = compile_file("src/top.zhl", top="Top", project="zlang.toml")
+print(ordinary_module_contract(result.ir.children[0]).model_callee_identity)
+```
+
+Select the intended child rather than assuming index zero. Put the result in
+`model-identity`, then update the project lock. Native simulation executes the
+original module; Direct-SV emits the selected HDL. The implementation graph and
+manifest record each mapped instance and mark physical equivalence as
+`unverified`. Native/RTL comparison uses the selected physical HDL; verification
+bundle publication is rejected for mapped physical modules until that path can
+bind and verify the selected implementation. This route currently rejects
+nested module models, multiple specializations of one mapped name, selected
+target architectures, source maps and recursive formal bindings. Set a profile's `mapping-mode` to `required`
+(the default), `preferred`, or `generic`. `preferred` retains the generic
+module when an intact model has an unsupported mapping shape; `generic`
+retains it without selecting a physical mapping. Required and preferred modes
+reject stale model identities. Changed locked HDL, ambiguous choices and invalid
+locks remain errors; generic mode does not validate an unused model identity.
+Explicit generic architecture mode also retains the original module. Existing
+`extern` modules still require physical mappings for Direct-SV emission.
 
 <a id="reference-hierarchy-protocols-clock-and-reset-boundary"></a>
 ## Clock and reset boundary
@@ -509,3 +577,106 @@ No automatic protocol adaptation or implicit CDC is performed. The source-owned
 complete external AXI4 endpoint compliance is not qualified. See the
 [standard bus contracts](standard-bus-library.md) for supported profiles and
 evidence boundaries. Bus-specific CDC bridges remain deferred.
+
+### Project-defined direct RAM mapping
+
+A project can select a physical HDL macro for a root containing a single
+same-clock 1RW memory with one registered read, read-first collisions,
+preserved contents on reset, cleared read data, and a known constant initial
+value. Controls must be direct inputs or constants. The root may expose one or
+more scalar combinational outputs built from direct inputs, constants and the
+registered read-data value using bitwise `&`, `|` and `^`. At least one output must observe read data. Locals,
+additional state, hierarchy and protocol outputs remain outside this route. A
+byte mask is mapped when present. Other shapes require a named wrapper or
+generic implementation.
+
+The mapping specifies `operation = "memory"`, `memory-width`, `memory-depth`,
+`memory-latency`, `memory-reset = "preserve_clear"`, `memory-initial-value`,
+`memory-collision = "old"`, its source, pin map, physical module, and pinned
+`model-identity`. Semantic pins are `clk`, `rst`, `read_enable`, `write_enable`,
+`address`, `write_data`, `read_data`, and, where applicable, `write_mask`.
+Update the project lock after changing the mapping. The existing `mapping-mode`
+selects `generic`, `preferred`, or `required` behavior.
+
+The supplied HDL is a user claim, not a compiler proof. Native simulation uses
+the source memory model; RTL comparison runs the selected physical HDL.
+Formal bundle publication and mandatory physical qualification are not yet
+available for this mapping. Physical macros, including foundry SRAMs, require
+independent qualification.
+
+For example, suppose `src/top.zhl` contains:
+
+```zlang
+module Top {
+    clock clk reset rst
+    in read_enable, write_enable : bit
+    in address : u2
+    in data : u32
+    in mask : bits<4>
+    out q : u32
+    memory mem : mem<u32,4> @clk {
+        read_write_port a
+        init 6
+        read_latency 1
+        collision old
+        reset { contents preserve read_data clear }
+    }
+    mem.a.read_enable = read_enable
+    mem.a.write_enable = write_enable
+    mem.a.address = address
+    mem.a.write_data = data
+    mem.a.write_mask = mask
+    q = mem.a.read_data
+}
+```
+
+Start with the project's normal manifest, without selecting the mapping, and
+run `zlang lock update`. Obtain the exact identity of that locked source:
+
+```python
+from zlang.compiler import compile_file
+from zlang.backend.external import ordinary_module_model_identity
+result = compile_file("src/top.zhl", top="Top", project="zlang.toml")
+print(ordinary_module_model_identity(result.ir))
+```
+
+Add the following entries to the manifest, replace `MODEL_IDENTITY` with the
+printed value, and supply `rtl/ram.sv` with the declared physical pins and
+behavior. A wrapper can adapt a vendor macro to that interface.
+
+```toml
+[profiles.asic]
+backend = "systemverilog"
+backend-mode = "required"
+mapping-mode = "required"
+external-mappings = ["ram"]
+
+[external-mappings.ram]
+logical-module = "Top"
+backend = "systemverilog"
+physical-module = "UserRam"
+sources = ["rtl/ram.sv"]
+model-identity = "MODEL_IDENTITY"
+operation = "memory"
+memory-collision = "old"
+memory-width = 32
+memory-depth = 4
+memory-latency = 1
+memory-reset = "preserve_clear"
+memory-initial-value = 6
+
+[external-mappings.ram.ports]
+clk = "clk"
+rst = "rst"
+read_enable = "re"
+write_enable = "we"
+address = "addr"
+write_data = "din"
+write_mask = "mask"
+read_data = "dout"
+```
+
+Run `zlang lock update` again and compile with `--profile asic`. The source
+model supplies simulation behavior; validate `UserRam` against it separately
+and qualify the actual macro and its reset, initialization and timing for the
+intended technology.

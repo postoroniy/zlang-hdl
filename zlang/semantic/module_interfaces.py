@@ -960,6 +960,50 @@ class NamedInterfaceAnalyzer:
                 if module.conforms_to is not None and module.conforms_to.origin is not None
                 else None,
             )
+        state_model = next(
+            (item for item in module.submodules if item.name == module.external_model),
+            None,
+        ) if active.clocks or active.resets else None
+        if state_model is not None:
+            if any(function.name == module.external_model for function in module.functions):
+                raise SemanticError("stateful external model name is ambiguous")
+            if (
+                state_model.external_model is not None
+                or state_model.source_identity != module.source_identity
+                or state_model.conforms_to is None
+                or state_model.conforms_to.name != module.conforms_to.name
+                or state_model.conforms_to.arguments
+                or state_model.parameters
+                or state_model.ports or state_model.clocks or state_model.resets
+                or state_model.next_assignments or state_model.registers
+                or state_model.rules or state_model.fsms or state_model.fifos
+                or state_model.roms or state_model.arbiters or state_model.csr_blocks
+                or state_model.contracts or state_model.verification_goals
+                or state_model.verification_scopes or state_model.simulation_blocks
+                or state_model.instances or state_model.connections
+                or state_model.request_responses or state_model.aggregate_interfaces
+                or state_model.compile_time_ifs or state_model.generate_blocks
+                or len(state_model.memories) != 1
+                or any(not isinstance(item, (ast.MemoryDecl, ast.Assignment))
+                       for item in state_model.ordered_items)
+                or len(active.clocks) != 1
+                or len(active.resets) != 1
+                or active.timing is None
+                or active.timing.latency != 1
+                or active.timing.initiation_interval != 1
+                or active.request_responses or active.aggregate_interfaces
+                or any(isinstance(port.type_name, ast.InterfaceTypeName)
+                       and port.type_name.kind is not ast.InterfaceKind.WIRE
+                       for port in active.ports)
+            ):
+                raise SemanticError("stateful external model must be a single-memory implementation of the same scalar interface with latency 1 ii 1")
+            return replace(
+                module,
+                assignments=state_model.assignments,
+                ordered_items=(*module.ordered_items, *state_model.ordered_items),
+                memories=state_model.memories,
+                external_stateful_model=True,
+            )
         if active.clocks or active.resets:
             raise SemanticError(
                 f"external module '{module.name}' cannot expose clock/reset in this first slice",

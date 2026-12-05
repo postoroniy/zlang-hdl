@@ -359,6 +359,7 @@ def analyze_public_module_timing(
     request_responses: tuple[ir_module.RequestResponseInterface, ...],
     aggregate_protocol_endpoints: tuple[ir_module.AggregateProtocolEndpoint, ...],
     csr_blocks: tuple[ir_csr.CsrBlock, ...],
+    memories: tuple[object, ...],
     source_unit: str | None,
     source_digest: str | None,
 ) -> tuple[
@@ -522,6 +523,29 @@ def analyze_public_module_timing(
     )
     for output in output_timings:
         if output.timing.knowledge is ir_timing.TimingKnowledge.UNKNOWN:
+            value = assignment_by_output.get(output.port)
+            if (source_module.conforms_to is not None and len(memories) == 1
+                and len(scalar_outputs) in (1, 2) and len(clock_domains) == 1
+                and declaration.latency == 1
+                and isinstance(value, ir_expr.MemoryRef)
+                and value.memory == memories[0].name
+                and memories[0].read_latency == 1
+                and len(memories[0].ports) in (1, 2)
+                and all(p.kind.value in {"read", "read_write"} and p.domain == clock_domains[0].clock for p in memories[0].ports)
+                and sum(p.kind.value == "read_write" for p in memories[0].ports) >= 1
+                and value.port in {p.name for p in memories[0].ports}):
+                controls = tuple(control for port in memories[0].ports for control in
+                                 (port.address, port.read_enable, port.write_enable,
+                                  port.write_data, port.write_mask))
+                timings = [
+                    _expression_timing(control, local_expressions=local_expressions,
+                                       instance_outputs=instance_timing_map)
+                    for control in controls if control is not None
+                ]
+                if all(timing.knowledge is ir_timing.TimingKnowledge.TIMELESS
+                       or (timing.knowledge is ir_timing.TimingKnowledge.KNOWN
+                           and timing.latency == 0) for timing in timings):
+                    continue
             raise SemanticError(
                 f"output '{output.port}' has unknown timing: "
                 f"{output.timing.reason}",

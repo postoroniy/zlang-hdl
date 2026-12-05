@@ -154,6 +154,8 @@ class Program:
     )
     simulation_blocks: tuple = field(default=(), repr=False, compare=False)
     simulation_locals: tuple = field(default=(), repr=False, compare=False)
+    physical_graph: object | None = field(default=None, repr=False, compare=False)
+    physical_mappings: tuple = field(default=(), repr=False, compare=False)
 
     @property
     def identity(self) -> str:
@@ -787,9 +789,42 @@ def compile(
     source_path = validate_source_path(source)
     source_text = source_path.read_text(encoding="utf-8")
     session = _COMPILATION_WORKSPACE.file_snapshot(
-        source_path, source_text, project=project, profile=profile, top=top,
+        source_path,
+        source_text,
+        project=project,
+        profile=profile,
+        top=top,
         root_domain=root_domain,
     )
+    selected_physical_mappings = ()
+
+    # A selected physical profile is part of a stateful model's contract.
+    # Standalone simulation has no mapping to validate.
+    def has_stateful_external(module):
+        contract = module.external_contract
+        return bool(
+            contract and contract.model_callee_identity.startswith("state:")
+        ) or any(has_stateful_external(child) for child in module.children)
+
+    if profile is not None:
+        from zlang.backend.external import load_profile_external_mappings
+        from zlang.project import ProjectLock, ProjectManifest
+
+        physical = session.physical_inputs
+        if physical.project_manifest is None or physical.project_lock is None:
+            raise SimulationRuntimeError(
+                "stateful external profile requires a locked project"
+            )
+        manifest = ProjectManifest.load(physical.project_manifest)
+        lock = ProjectLock.load(physical.project_lock)
+        selected = manifest.profiles.get(profile, {})
+        if has_stateful_external(session.planning.module) or selected.get(
+            "external-mappings", ()
+        ):
+            selected_physical_mappings = load_profile_external_mappings(
+                manifest, lock, profile, session.planning.module
+            )
+
     logic_state = logic_state or strict_uninitialized
     if logic_state:
         from zlang.simulation_plan_build import build_simulation_plan
@@ -811,7 +846,17 @@ def compile(
         logic_state=logic_state,
         physical_inputs=session.physical_inputs,
         simulation_blocks=session.semantic_ir.simulation_blocks,
-        simulation_locals=(session.semantic_ir.locals if session.semantic_ir.simulation_blocks else ()),
+        simulation_locals=(
+            session.semantic_ir.locals if session.semantic_ir.simulation_blocks else ()
+        ),
+        physical_graph=(
+            session.planning.implementation_graph
+            if any(
+                mapping.model_name is not None for mapping in selected_physical_mappings
+            )
+            else None
+        ),
+        physical_mappings=selected_physical_mappings,
     )
 
 

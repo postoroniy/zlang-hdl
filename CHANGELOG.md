@@ -11,8 +11,30 @@ incompatible input explicitly.
 
 ## Unreleased
 
-- Verify already-landed Dependabot squash changes by exact Git object and mode
-  while rejecting altered or unendorsed changes.
+- Preserve source reset-contract validation across nested multi-clock emission
+  while retaining one root synchronized-release owner (NESTED-MULTICLOCK-RESET).
+- Admit safe unsigned vector indices from FIFO fronts, RAM/ROM read data and
+  ready/valid payloads; retain signed/too-wide rejection (RESOURCE-INDEX-RANGE).
+
+- Parenthesize nested FIFO logical negation so active-low asynchronous resets
+  produce valid Icarus SystemVerilog (FIFO-RESET-NEGATION).
+- Preserve high bits in static slices used by packed vector expressions,
+  including signed and compound operands (PACKED-STATIC-SLICE).
+- Admit safe runtime vector indices from child unsigned outputs using their
+  conservative type range; retain rejection of unsafe indices (CHILD-INDEX-RANGE).
+
+- Accept a signed Dependabot squash when its omitted PR paths already match
+  the exact mode and object in the landing parent; retain strict rejection of
+  unendorsed and altered changes.
+
+- Add bounded project-defined physical mappings for selected ordinary modules
+  and a restricted same-clock root 1RW memory, retaining the source model for
+  native simulation and exercising selected HDL in RTL comparison. Physical
+  equivalence and foundry qualification remain independent obligations.
+- Extend modeled clocked external memory mappings for the qualified 1RW, 2RW
+  and 1RW+1R configurations with locked HDL sources and declared collisions.
+- Bind indexed ready/valid member connections for the supported hierarchy
+  profile, with ownership and cycle checks.
 
 - Reject a repeated struct constructor field at its second occurrence, including
   in generic constructors and shorthand initializers (STRUCT-DUP-FIELD).

@@ -659,7 +659,10 @@ def _render_expression(expression: expr.Expression) -> str:
     if isinstance(expression, expr.Slice):
         width = sv_rendering._width(expression.type)
         value = _expression(expression.expression)
-        return f"{width}'(($unsigned({value})) >> {expression.lsb})"
+        return sv_rendering._slice(
+            value, expression.lsb + width - 1, expression.lsb,
+            source_width=expression.expression.type.width,
+        )
     if isinstance(expression, expr.Concat):
         if len(expression.operands) < 2:
             raise SystemVerilogEmissionError(

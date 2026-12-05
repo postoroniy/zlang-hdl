@@ -31,6 +31,13 @@ def static_value_range(
         if minimum < 0 or not isinstance(expression.type, (ir_types.UIntType, ir_types.BitsType)):
             return None
         return ir_expr.ValueRange(minimum, maximum, "functional_binder")
+    if isinstance(expression, (
+        ir_expr.InstanceOutputRef, ir_expr.FifoRef, ir_expr.MemoryRef,
+        ir_expr.RomRef, ir_expr.ReadyValidRef,
+    )):
+        # Resource and child-owned values may contain every value of their
+        # unsigned type. Parent-local name refinements do not apply to them.
+        return unsigned_type_range(expression.type)
     if isinstance(expression, (ir_expr.InputRef, ir_expr.RegisterRef, ir_expr.ParameterRef)):
         if refinements is not None and expression.name in refinements:
             return refinements[expression.name]

@@ -496,11 +496,17 @@ def _run_compile_request(
                 external_mappings = load_profile_external_mappings(
                     manifest, lock, arguments.profile, result.ir
                 )
+            if any(mapping.model_name is not None for mapping in external_mappings):
+                if arguments.source_map is not None:
+                    raise sv_backend.SystemVerilogEmissionError("source maps for mapped ordinary modules are not supported")
+                if arguments.simulation_state_bundle is not None:
+                    raise sv_backend.SystemVerilogEmissionError("simulation state bundles for mapped ordinary modules are not supported")
             if result.implementation_graph is not None and not result.implementation_graph.is_generic:
                 direct_artifact = sv_backend.emit_target_artifact(
                     result.ir,
                     result.implementation_graph,
                     selected_ir_identity=result.selected_ir_identity,
+                    external_mappings=external_mappings,
                 )
             else:
                 direct_artifact = sv_backend.emit_artifact(

@@ -442,23 +442,38 @@ def compare_program(
 
     timeout = _positive_timeout(timeout, name="comparison timeout")
     build_timeout = (
-        timeout if build_timeout is None
+        timeout
+        if build_timeout is None
         else _positive_timeout(build_timeout, name="comparison build timeout")
     )
     normalized_events = tuple(events)
     native_outputs, native_trace = _native_trace(program, normalized_events)
     packed_events = _packed_events(program.module, normalized_events)
-    artifact = emit_artifact(
-        program.module,
-        selected_ir_identity=str(program.plan.payload["canonical_ir_identity"]),
-    )
+    if program.physical_graph is not None:
+        from zlang.backend.systemverilog import emit_target_artifact
+
+        artifact = emit_target_artifact(
+            program.module,
+            program.physical_graph,
+            selected_ir_identity=str(program.plan.payload["canonical_ir_identity"]),
+            external_mappings=program.physical_mappings,
+        )
+    else:
+        artifact = emit_artifact(
+            program.module,
+            selected_ir_identity=str(program.plan.payload["canonical_ir_identity"]),
+            external_mappings=program.physical_mappings,
+        )
     with _comparison_directory(artifact_directory) as (directory, retained):
         design_path = directory / "design.sv"
         testbench_path = directory / "compare_tb.sv"
         stimulus_path = directory / STIMULUS_FILE
         try:
             testbench = render_testbench(
-                program.module, artifact.module, packed_events, rtl_text=artifact.text,
+                program.module,
+                artifact.module,
+                packed_events,
+                rtl_text=artifact.text,
             )
         except ValueError as error:
             raise SimulationComparisonError(str(error)) from error

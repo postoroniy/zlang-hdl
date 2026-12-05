@@ -350,6 +350,6 @@ def test_multidomain_cdc_uses_the_exact_conditioned_reset_per_domain() -> None:
     assert source_domain.reset_mode == "asynchronous"
     assert source_domain.reset_release_mode == "synchronized"
     assert source_domain.reset_release_cycles == 2
-    assert "assign source_ready = !zlang_reset_effective_" in artifact.text
+    assert "assign source_ready = !(zlang_reset_effective_" in artifact.text
     assert "always_ff @(posedge source_clock or posedge zlang_reset_effective_" in artifact.text
     assert "always_ff @(posedge destination_clock)" in artifact.text

@@ -76,7 +76,20 @@ def _external_contracts(module: ir_module.Module) -> tuple[object, ...]:
 
     def visit(current: ir_module.Module) -> None:
         if current.external_contract is not None:
-            contracts.append(current.external_contract)
+            contract = current.external_contract
+            if contract.model_callee_identity.startswith("state:"):
+                from zlang.ir.external import validate_clocked_memory_model
+                from zlang.opt.identity import stateful_external_model_identity
+                from zlang.opt.module_lowering import lower
+                stripped = replace(current, external_contract=None)
+                try:
+                    validate_clocked_memory_model(stripped)
+                    identity = stateful_external_model_identity(lower(stripped))
+                except ValueError as error:
+                    raise SystemVerilogEmissionError(str(error)) from error
+                if identity != contract.model_callee_identity:
+                    raise SystemVerilogEmissionError("stateful external model identity mismatch")
+            contracts.append(contract)
         for child in current.children:
             visit(child)
 
@@ -144,6 +157,10 @@ def _emit_external_wrapper(
 ) -> str:
     if module.external_contract is None:
         raise SystemVerilogEmissionError("external wrapper requires an external contract")
+    if module.clock_domains != module.external_contract.signature.clock_domains:
+        raise SystemVerilogEmissionError(
+            "external wrapper clock/reset contract does not match its signature"
+        )
     if mapping.physical_module_name == wrapper_name:
         raise SystemVerilogEmissionError(
             f"external physical module '{mapping.physical_module_name}' collides "
@@ -154,6 +171,11 @@ def _emit_external_wrapper(
         f".{mapped[port.name]}({sv_rendering._identifier(port.name)})"
         for port in module.ports
     ]
+    for domain in reversed(module.clock_domains):
+        for name in reversed((domain.clock, domain.reset)):
+            connection = f".{mapped[name]}({sv_rendering._identifier(name)})"
+            if connection not in connections:
+                connections.insert(0, connection)
     body = [
         f"  {mapping.physical_module_name} external_impl (\n    "
         + ",\n    ".join(connections)
@@ -227,6 +249,27 @@ def _emit_named_design(
     physical_module = sv_physicalization.physicalize_generic_callables(
         normalize_selected_values(module, prune_callables=False)
     )
+    from zlang.backend.external import ordinary_module_contract
+
+    ordinary_mappings = {
+        m.model_name: m for m in external_mappings if m.model_name is not None
+    }
+
+    def attach(current):
+        children = tuple(attach(child) for child in current.children)
+        current = replace(current, children=children)
+        mapping = ordinary_mappings.get(current.name)
+        if mapping is not None and current.external_contract is None:
+            contract = ordinary_module_contract(current)
+            if contract.semantic_identity != mapping.logical_extern_identity:
+                raise SystemVerilogEmissionError(
+                    "mapped ordinary module identity changed before emission"
+                )
+            return replace(current, external_contract=contract)
+        return current
+
+    if ordinary_mappings:
+        physical_module = attach(physical_module)
     with emission_context.emission_scope(physical_module.name) as emission:
         hierarchy_cache = ir_hierarchy.HierarchyTraversalCache()
         public_abi = emission_context.top_physical_abi(physical_module)
@@ -235,7 +278,8 @@ def _emit_named_design(
             physical_module, hierarchy_cache=hierarchy_cache
         )
         boundary = sv_boundary._build_top_boundary_plan(
-            physical_module, leaves=tuple(public_abi.leaves),
+            physical_module,
+            leaves=tuple(public_abi.leaves),
         )
         packed = _emit_packed(
             physical_module,
@@ -803,6 +847,8 @@ def emit_artifact(module: ir_module.Module, *, selected_ir_identity: str | None 
                   recursive_design: object | None = None,
                   external_mappings: tuple[ExternalPhysicalMapping, ...] = ()) -> BackendArtifact:
     """Emit direct SV and publish its explicit artifact-bound manifest."""
+    if recursive_design is not None and any(mapping.model_name is not None for mapping in external_mappings):
+        raise SystemVerilogEmissionError("recursive formal bindings for mapped ordinary modules are not supported")
     recursive_hierarchy = (
         sv_formal.validate_recursive_hierarchy(module, recursive_design)
         if recursive_design is not None else None
@@ -879,6 +925,8 @@ def emit_artifact_with_source_map(
 ) -> tuple[BackendArtifact, GeneratedSourceMap]:
     """Publish direct SV plus an exact, deterministic source-map sidecar."""
 
+    if any(mapping.model_name is not None for mapping in external_mappings):
+        raise SystemVerilogEmissionError("source maps for mapped ordinary modules are not supported")
     artifact = emit_artifact(
         module,
         selected_ir_identity=selected_ir_identity,

@@ -228,6 +228,7 @@ def create_file_compilation_session_snapshot(
         root_module_identity=identity,
         dependency_closure=workspace.compilation_closure_for(source_path),
         implementation_contributions=contributions,
+        project_mapping_profile=profile,
         physical_inputs=PhysicalCompilationInputs(
             root_source=resolved_source,
             project_manifest=workspace.manifest.path,

@@ -47,6 +47,18 @@ def lower_external_model(
         raise ExternalModelSimulationLoweringError(
             f"external module '{module.name}' changed its typed interface"
         )
+    if contract.model_callee_identity.startswith("state:"):
+        from zlang.opt.identity import stateful_external_model_identity
+        from zlang.opt.module_lowering import lower
+        stripped = replace(module, external_contract=None)
+        from zlang.ir.external import validate_clocked_memory_model
+        try:
+            validate_clocked_memory_model(stripped)
+        except ValueError as error:
+            raise ExternalModelSimulationLoweringError(str(error)) from error
+        if stateful_external_model_identity(lower(stripped)) != contract.model_callee_identity:
+            raise ExternalModelSimulationLoweringError("stateful model identity mismatch")
+        return stripped
     inputs = tuple(
         port for port in module.ports if port.direction is PortDirection.INPUT
     )

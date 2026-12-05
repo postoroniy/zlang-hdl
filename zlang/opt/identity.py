@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from zlang.common import stable_digest
 from zlang.ir.packing import PACKING_LAYOUT_SCHEMA
 from zlang.opt.ir import CanonicalModule, OptimizationStage
@@ -33,4 +35,17 @@ def canonical_ir_identity(module: CanonicalModule) -> str:
     )
 
 
-__all__ = ["CANONICAL_IR_IDENTITY_SCHEMA", "canonical_ir_identity"]
+def stateful_external_model_identity(module: CanonicalModule) -> str:
+    """Hash the immutable high-level 1RW model and its declared collision mode."""
+    if len(module.memories) != 1:
+        raise ValueError("stateful external model requires exactly one memory")
+    policy = {"read_first": "old", "write_first": "new", "no_change": "no_change"}[
+        module.memories[0].collision.value
+    ]
+    canonical = replace(module, external_contract=None, stage=OptimizationStage.HIGH_LEVEL)
+    priority = module.memories[0].write_priority
+    priority_part = ("priority:" + ":".join(priority) + ":") if len(priority) == 2 else ""
+    return "state:" + policy + ":" + priority_part + canonical_ir_identity(canonical)
+
+
+__all__ = ["CANONICAL_IR_IDENTITY_SCHEMA", "canonical_ir_identity", "stateful_external_model_identity"]

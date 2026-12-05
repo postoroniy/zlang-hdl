@@ -411,7 +411,7 @@ def _parse_selected_profile_unchecked(
         "platform",
         # Physical external HDL selection is validated and resolved separately;
         # it cannot affect semantic/architecture policy identity.
-        "external-mappings",
+        "external-mappings", "mapping-mode",
     }
     unknown = set(raw) - allowed_keys
     if unknown:
@@ -421,6 +421,10 @@ def _parse_selected_profile_unchecked(
         )
     if "external-mappings" in raw:
         _string_array(raw["external-mappings"], "external-mappings")
+    if "mapping-mode" in raw:
+        _enum(ArchitectureSelectionMode, raw["mapping-mode"], "mapping mode")
+        if "external-mappings" not in raw:
+            raise ImplementationRequestError("mapping-mode requires external-mappings")
 
     backend = None
     if "backend" in raw:

@@ -348,6 +348,19 @@ def _check_protocol_field(
     while isinstance(field_root, ast.FieldExpr):
         field_path.append(field_root.field)
         field_root = field_root.expression
+    if (
+        isinstance(field_root, ast.IndexExpr)
+        and isinstance(field_root.expression, ast.NameExpr)
+        and field_root.expression.name in context.scope.instance_arrays
+    ):
+        array = field_root.expression.name
+        index = _try_resolve_instance_array_index(field_root.index, context, array=array)
+        if index is not None:
+            if not 0 <= index < context.scope.instance_arrays[array]:
+                raise SemanticError(
+                    f"instance array '{array}' index {index} is out of range"
+                )
+            field_root = ast.NameExpr(f"{array}[{index}]")
     if isinstance(field_root, ast.NameExpr):
         field_path.append(field_root.name)
         field_path.reverse()

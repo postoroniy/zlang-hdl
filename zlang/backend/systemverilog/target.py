@@ -629,22 +629,118 @@ def _dsp48e1_simulation_model() -> str:
 endmodule'''
 
 
+def _emit_project_memory(module, mapping):
+    """Render the selected physical macro for one typed 1RW root memory."""
+    from zlang.backend.external import validate_direct_memory_model
+    validate_direct_memory_model(module)
+    memory = module.memories[0]
+    port = memory.ports[0]
+    domain = module.clock_domains[0]
+    pins = dict(mapping.port_map)
+    wire = sv_rendering._identifier(memory.name) + "_" + sv_rendering._identifier(port.name) + "_read_data"
+    with emission_scope(module.name):
+        boundary = sv_boundary._build_top_boundary_plan(module)
+        with top_boundary_scope(boundary):
+            values = {"clk": sv_rendering._identifier(domain.clock), "rst": sv_rendering._identifier(domain.reset),
+                      "read_enable": sv_expression._expression(port.read_enable),
+                      "write_enable": sv_expression._expression(port.write_enable),
+                      "address": sv_expression._expression(port.address),
+                      "write_data": sv_expression._expression(port.write_data), "read_data": wire}
+            if port.write_mask is not None:
+                values["write_mask"] = sv_expression._expression(port.write_mask)
+            lines = [f"  logic [{memory.element_type.width - 1}:0] {wire};"]
+            connections = ",\n    ".join(f".{pins[name]}({values[name]})" for name in values)
+            lines.append(f"  {mapping.physical_module_name} mapped_memory (\n    {connections}\n  );")
+            sv_storage._append_storage_assignments(module, lines, {memory.name})
+            body = sv_module_rendering._named_module(module.name, sv_boundary._physical_port_declarations(module), lines, typed_module=module)
+    return "`default_nettype none\n" + mapping.source_text + "\n" + body + "`default_nettype wire\n"
+
+
 def emit_target_artifact(
     module: ir_module.Module,
     graph: ImplementationGraph,
     *,
     simulation_model: bool = False,
     selected_ir_identity: str | None = None,
+    external_mappings=(),
 ):
-    if (
-        not graph.is_generic
-        and graph.realization_backend != "direct_systemverilog"
-    ):
+    if not graph.is_generic and graph.realization_backend != "direct_systemverilog":
         raise sv_emitter.SystemVerilogEmissionError(
             "direct SystemVerilog cannot publish an implementation graph realized "
             f"by '{graph.realization_backend}'"
         )
-    if graph.is_generic:
+    if (
+        external_mappings
+        and not graph.is_generic
+        and graph.architecture_template_identity not in {"project.mapped_modules.v1", "project.mapped_memory.v1"}
+    ):
+        raise sv_emitter.SystemVerilogEmissionError(
+            "physical external mappings cannot be combined with this target architecture"
+        )
+    if graph.architecture_template_identity in {"project.mapped_modules.v1", "project.mapped_memory.v1"}:
+        from zlang.backend.external import ordinary_mapping_resources
+        from zlang.target_mapping_selection import generic_implementation_graph
+
+        if (
+            graph.semantic_region_identity
+            != generic_implementation_graph(module).semantic_region_identity
+        ):
+            raise sv_emitter.SystemVerilogEmissionError(
+                "project mapping graph has stale semantic region"
+            )
+        if graph.resources != ordinary_mapping_resources(module, external_mappings):
+            raise sv_emitter.SystemVerilogEmissionError(
+                "project mapping graph has stale physical ports or instances"
+            )
+        expected = {
+            dict(node.configuration).get("model_identity") for node in graph.resources
+        }
+        actual = {
+            item.logical_extern_identity
+            for item in external_mappings
+            if item.model_name is not None
+        }
+        if expected != actual:
+            raise sv_emitter.SystemVerilogEmissionError(
+                "project mapping graph and physical bindings differ"
+            )
+        for node in graph.resources:
+            config = dict(node.configuration)
+            mapping = next(
+                item
+                for item in external_mappings
+                if item.logical_extern_identity == config["model_identity"]
+            )
+            if (
+                config["source_sha256"] != mapping.source_sha256
+                or config["physical_module"] != mapping.physical_module_name
+            ):
+                raise sv_emitter.SystemVerilogEmissionError(
+                    "project mapping graph has stale physical source"
+                )
+            if tuple(
+                (item.resource_port, item.semantic_identity)
+                for item in node.semantic_mappings
+            ) != tuple(
+                (physical, "port:" + logical) for logical, physical in mapping.port_map
+            ):
+                raise sv_emitter.SystemVerilogEmissionError(
+                    "project mapping graph has stale physical ports"
+                )
+        if graph.architecture_template_identity == "project.mapped_memory.v1":
+            if len(external_mappings) != 1 or external_mappings[0].operation != "memory":
+                raise sv_emitter.SystemVerilogEmissionError("direct memory mapping requires one physical memory")
+            text = _emit_project_memory(module, external_mappings[0])
+            base = backend_manifest.publish_artifact(module, text, backend="direct_systemverilog",
+                selected_ir_identity=selected_ir_identity or graph.identity,
+                companions=collect_rom_companions(module))
+        else:
+            base = sv_emitter.emit_artifact(
+                module,
+                selected_ir_identity=selected_ir_identity or graph.identity,
+                external_mappings=external_mappings,
+            )
+    elif graph.is_generic:
         base = sv_emitter.emit_artifact(
             module,
             selected_ir_identity=selected_ir_identity or graph.identity,
@@ -652,18 +748,30 @@ def emit_target_artifact(
     else:
         text = emit_target(module, graph, simulation_model=simulation_model)
         base = backend_manifest.publish_artifact(
-            module, text, backend="direct_systemverilog",
+            module,
+            text,
+            backend="direct_systemverilog",
             selected_ir_identity=selected_ir_identity or graph.identity,
             companions=collect_rom_companions(module),
         )
     counts = Counter(item.resource_definition_identity for item in graph.resources)
     emitted_counts = counts
-    if graph.resources and all(dict(n.configuration).get("realization") == "dsp_plus_fabric"
-                               for n in graph.resources):
+    if graph.architecture_template_identity in {"project.mapped_modules.v1", "project.mapped_memory.v1"}:
+        emitted_counts = Counter(
+            dict(node.configuration)["physical_module"] for node in graph.resources
+        )
+    elif graph.resources and all(
+        dict(n.configuration).get("realization") == "dsp_plus_fabric"
+        for n in graph.resources
+    ):
         _, _, definitions = load_target(graph.target_identity)
-        primitives = {r.identity: next(b.primitive for b in r.physical_bindings
-                     if b.emitter in DSP_BINDINGS) for r in definitions
-                     if any(b.emitter in DSP_BINDINGS for b in r.physical_bindings)}
+        primitives = {
+            r.identity: next(
+                b.primitive for b in r.physical_bindings if b.emitter in DSP_BINDINGS
+            )
+            for r in definitions
+            if any(b.emitter in DSP_BINDINGS for b in r.physical_bindings)
+        }
         emitted_counts = Counter(dict(n.configuration).get("native_primitive", primitives[n.resource_definition_identity]) for n in graph.resources)
     elif graph.resources and graph.physical_binding_identities and all(any(b in identity for b in BRAM_BINDINGS)
                                  for identity in graph.physical_binding_identities):

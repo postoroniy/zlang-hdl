@@ -52,8 +52,37 @@ class ExternalMappingSpec:
     physical_module: str
     ports: tuple[tuple[str, str], ...]
     sources: tuple[str, ...]
+    memory_collision: str | None = None
+    memory_write_priority: tuple[str, ...] = ()
+    model_identity: str | None = None
+    operation: str | None = None
+    memory_width: int | None = None
+    memory_depth: int | None = None
+    memory_latency: int | None = None
+    memory_reset: str | None = None
+    memory_initial_value: int | None = None
 
     def __post_init__(self) -> None:
+        if self.memory_collision is not None and (
+            not isinstance(self.memory_collision, str)
+            or self.memory_collision not in {"old", "new", "no_change"}
+        ):
+            raise ProjectModelError("external mapping memory-collision must be old, new or no_change")
+        if len(self.memory_write_priority) not in (0, 2) or len(set(self.memory_write_priority)) != len(self.memory_write_priority) or any(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", item) is None for item in self.memory_write_priority):
+            raise ProjectModelError("external mapping memory-write-priority must contain two distinct port names")
+        if self.model_identity is not None and (not isinstance(self.model_identity, str) or re.fullmatch(r"module:high-level:[0-9a-f]{64}", self.model_identity) is None):
+            raise ProjectModelError("invalid mapped ordinary model identity")
+        if self.operation is not None and self.operation != "memory":
+            raise ProjectModelError("unsupported project mapping operation")
+        if self.operation is not None and self.model_identity is None:
+            raise ProjectModelError("operation mapping requires model-identity")
+        if self.operation == "memory":
+            if any(type(value) is not int or value < 1 for value in (self.memory_width, self.memory_depth, self.memory_latency)):
+                raise ProjectModelError("memory mapping requires positive width, depth and latency")
+            if self.memory_reset != "preserve_clear" or type(self.memory_initial_value) is not int or self.memory_initial_value < 0:
+                raise ProjectModelError("memory mapping requires preserve_clear reset and a nonnegative initial value")
+        elif any(value is not None for value in (self.memory_width, self.memory_depth, self.memory_latency, self.memory_reset, self.memory_initial_value)):
+            raise ProjectModelError("memory contract requires memory operation")
         if not self.name:
             raise ProjectModelError("external mapping name must not be empty")
         if not self.logical_module:
@@ -84,7 +113,7 @@ class ExternalMappingSpec:
         object.__setattr__(self, "sources", sources)
 
     def to_data(self) -> dict[str, object]:
-        return {
+        result = {
             "backend": self.backend,
             "logical_module": self.logical_module,
             "name": self.name,
@@ -92,6 +121,20 @@ class ExternalMappingSpec:
             "ports": [[left, right] for left, right in self.ports],
             "sources": list(self.sources),
         }
+        if self.memory_collision is not None:
+            result["memory_collision"] = self.memory_collision
+        if self.memory_write_priority:
+            result["memory_write_priority"] = list(self.memory_write_priority)
+        if self.model_identity is not None:
+            result["model_identity"] = self.model_identity
+        if self.operation is not None:
+            result["operation"] = self.operation
+            result["memory_width"] = self.memory_width
+            result["memory_depth"] = self.memory_depth
+            result["memory_latency"] = self.memory_latency
+            result["memory_reset"] = self.memory_reset
+            result["memory_initial_value"] = self.memory_initial_value
+        return result
 
 
 @dataclass(frozen=True)
@@ -119,6 +162,15 @@ class LockedExternalMapping:
     physical_module: str
     ports: tuple[tuple[str, str], ...]
     sources: tuple[LockedExternalSource, ...]
+    memory_collision: str | None = None
+    memory_write_priority: tuple[str, ...] = ()
+    model_identity: str | None = None
+    operation: str | None = None
+    memory_width: int | None = None
+    memory_depth: int | None = None
+    memory_latency: int | None = None
+    memory_reset: str | None = None
+    memory_initial_value: int | None = None
 
     def __post_init__(self) -> None:
         spec = ExternalMappingSpec(
@@ -128,6 +180,12 @@ class LockedExternalMapping:
             self.physical_module,
             self.ports,
             tuple(item.relative_path for item in self.sources),
+            self.memory_collision,
+            self.memory_write_priority,
+            self.model_identity,
+            self.operation,
+            self.memory_width, self.memory_depth, self.memory_latency,
+            self.memory_reset, self.memory_initial_value,
         )
         object.__setattr__(self, "ports", spec.ports)
         object.__setattr__(self, "sources", tuple(self.sources))
@@ -137,7 +195,7 @@ class LockedExternalMapping:
         return stable_digest(self.to_data())
 
     def to_data(self) -> dict[str, object]:
-        return {
+        result = {
             "backend": self.backend,
             "logical_module": self.logical_module,
             "name": self.name,
@@ -148,6 +206,20 @@ class LockedExternalMapping:
                 for item in self.sources
             ],
         }
+        if self.memory_collision is not None:
+            result["memory_collision"] = self.memory_collision
+        if self.memory_write_priority:
+            result["memory_write_priority"] = list(self.memory_write_priority)
+        if self.model_identity is not None:
+            result["model_identity"] = self.model_identity
+        if self.operation is not None:
+            result["operation"] = self.operation
+            result["memory_width"] = self.memory_width
+            result["memory_depth"] = self.memory_depth
+            result["memory_latency"] = self.memory_latency
+            result["memory_reset"] = self.memory_reset
+            result["memory_initial_value"] = self.memory_initial_value
+        return result
 
 
 @dataclass(frozen=True)
@@ -191,10 +263,17 @@ class ProjectManifest:
         _reject_casefold_duplicates(
             tuple(item.name for item in mappings), "external mapping"
         )
-        _reject_casefold_duplicates(
-            tuple(item.logical_module for item in mappings),
-            "external logical module",
-        )
+        # Different profiles may provide alternative physical implementations
+        # of the same logical module. Case-only spelling differences remain
+        # ambiguous, while the selected profile rejects multiple implementations.
+        logical_spellings: dict[str, str] = {}
+        for item in mappings:
+            folded = item.logical_module.casefold()
+            previous = logical_spellings.setdefault(folded, item.logical_module)
+            if previous != item.logical_module:
+                raise ProjectModelError(
+                    f"external logical module '{item.logical_module}' conflicts with '{previous}'"
+                )
         object.__setattr__(
             self, "external_mappings", tuple(sorted(mappings, key=lambda item: item.name))
         )
@@ -282,6 +361,13 @@ class ProjectManifest:
                 f"backend = {_toml_string(mapping.backend)}",
                 f"physical-module = {_toml_string(mapping.physical_module)}",
                 f"sources = {_toml_array(mapping.sources)}",
+                *((f"memory-collision = {_toml_string(mapping.memory_collision)}",) if mapping.memory_collision is not None else ()),
+                *((f"memory-write-priority = {_toml_array(mapping.memory_write_priority)}",) if mapping.memory_write_priority else ()),
+                *((f"model-identity = {_toml_string(mapping.model_identity)}",) if mapping.model_identity is not None else ()),
+                *((f"operation = {_toml_string(mapping.operation)}",) if mapping.operation is not None else ()),
+                *((f"memory-width = {mapping.memory_width}", f"memory-depth = {mapping.memory_depth}",
+                   f"memory-latency = {mapping.memory_latency}", f"memory-reset = {_toml_string(mapping.memory_reset)}",
+                   f"memory-initial-value = {mapping.memory_initial_value}") if mapping.operation == "memory" else ()),
                 "",
                 "[external-mappings." + _toml_key(mapping.name) + ".ports]",
             ))
@@ -544,6 +630,13 @@ class ProjectLock:
                 f"logical-module = {_toml_string(mapping.logical_module)}",
                 f"backend = {_toml_string(mapping.backend)}",
                 f"physical-module = {_toml_string(mapping.physical_module)}",
+                *((f"memory-collision = {_toml_string(mapping.memory_collision)}",) if mapping.memory_collision is not None else ()),
+                *((f"memory-write-priority = {_toml_array(mapping.memory_write_priority)}",) if mapping.memory_write_priority else ()),
+                *((f"model-identity = {_toml_string(mapping.model_identity)}",) if mapping.model_identity is not None else ()),
+                *((f"operation = {_toml_string(mapping.operation)}",) if mapping.operation is not None else ()),
+                *((f"memory-width = {mapping.memory_width}", f"memory-depth = {mapping.memory_depth}",
+                   f"memory-latency = {mapping.memory_latency}", f"memory-reset = {_toml_string(mapping.memory_reset)}",
+                   f"memory-initial-value = {mapping.memory_initial_value}") if mapping.operation == "memory" else ()),
             ))
             for semantic, physical in mapping.ports:
                 lines.append(
@@ -735,7 +828,7 @@ def _parse_external_mapping_table(
         _require_keys(
             raw,
             {"logical-module", "backend", "physical-module", "ports", "sources"},
-            set(),
+            {"memory-collision", "memory-write-priority", "model-identity", "operation", "memory-width", "memory-depth", "memory-latency", "memory-reset", "memory-initial-value"},
             f"external mapping '{name}'",
         )
         ports = _mapping(raw["ports"], f"external mapping '{name}' ports")
@@ -752,6 +845,15 @@ def _parse_external_mapping_table(
                 for semantic, physical in ports.items()
             ),
             _string_tuple(raw["sources"], f"external mapping '{name}' sources"),
+            _string(raw["memory-collision"], "memory-collision") if "memory-collision" in raw else None,
+            _string_tuple(raw["memory-write-priority"], "memory-write-priority") if "memory-write-priority" in raw else (),
+            _string(raw["model-identity"], "model-identity") if "model-identity" in raw else None,
+            _string(raw["operation"], "operation") if "operation" in raw else None,
+            _integer(raw["memory-width"], "memory-width") if "memory-width" in raw else None,
+            _integer(raw["memory-depth"], "memory-depth") if "memory-depth" in raw else None,
+            _integer(raw["memory-latency"], "memory-latency") if "memory-latency" in raw else None,
+            _string(raw["memory-reset"], "memory-reset") if "memory-reset" in raw else None,
+            _integer(raw["memory-initial-value"], "memory-initial-value") if "memory-initial-value" in raw else None,
         ))
     return tuple(result)
 
@@ -761,7 +863,7 @@ def _external_mapping_from_data(value: object) -> ExternalMappingSpec:
     _require_keys(
         raw,
         {"name", "logical_module", "backend", "physical_module", "ports", "sources"},
-        set(),
+        {"memory_collision", "memory_write_priority", "model_identity", "operation", "memory_width", "memory_depth", "memory_latency", "memory_reset", "memory_initial_value"},
         "external mapping",
     )
     return ExternalMappingSpec(
@@ -771,6 +873,15 @@ def _external_mapping_from_data(value: object) -> ExternalMappingSpec:
         _string(raw["physical_module"], "external mapping physical module"),
         _pair_tuple(raw["ports"], "external mapping ports"),
         _string_tuple(raw["sources"], "external mapping sources"),
+        _string(raw["memory_collision"], "memory_collision") if "memory_collision" in raw else None,
+        _string_tuple(raw["memory_write_priority"], "memory_write_priority") if "memory_write_priority" in raw else (),
+        _string(raw["model_identity"], "model_identity") if "model_identity" in raw else None,
+        _string(raw["operation"], "operation") if "operation" in raw else None,
+            _integer(raw["memory_width"], "memory_width") if "memory_width" in raw else None,
+            _integer(raw["memory_depth"], "memory_depth") if "memory_depth" in raw else None,
+            _integer(raw["memory_latency"], "memory_latency") if "memory_latency" in raw else None,
+            _string(raw["memory_reset"], "memory_reset") if "memory_reset" in raw else None,
+            _integer(raw["memory_initial_value"], "memory_initial_value") if "memory_initial_value" in raw else None,
     )
 
 
@@ -779,7 +890,7 @@ def _locked_external_mapping_from_toml(value: object) -> LockedExternalMapping:
     _require_keys(
         raw,
         {"name", "logical-module", "backend", "physical-module", "ports", "sources"},
-        set(),
+        {"memory-collision", "memory-write-priority", "model-identity", "operation", "memory-width", "memory-depth", "memory-latency", "memory-reset", "memory-initial-value"},
         "locked external mapping",
     )
     raw_sources = _list(raw["sources"], "locked external mapping sources")
@@ -798,6 +909,15 @@ def _locked_external_mapping_from_toml(value: object) -> LockedExternalMapping:
         _string(raw["physical-module"], "locked external mapping physical-module"),
         _port_assignments(raw["ports"], "locked external mapping ports"),
         tuple(sources),
+        _string(raw["memory-collision"], "memory-collision") if "memory-collision" in raw else None,
+            _string_tuple(raw["memory-write-priority"], "memory-write-priority") if "memory-write-priority" in raw else (),
+            _string(raw["model-identity"], "model-identity") if "model-identity" in raw else None,
+            _string(raw["operation"], "operation") if "operation" in raw else None,
+            _integer(raw["memory-width"], "memory-width") if "memory-width" in raw else None,
+            _integer(raw["memory-depth"], "memory-depth") if "memory-depth" in raw else None,
+            _integer(raw["memory-latency"], "memory-latency") if "memory-latency" in raw else None,
+            _string(raw["memory-reset"], "memory-reset") if "memory-reset" in raw else None,
+            _integer(raw["memory-initial-value"], "memory-initial-value") if "memory-initial-value" in raw else None,
     )
 
 
@@ -806,7 +926,7 @@ def _locked_external_mapping_from_data(value: object) -> LockedExternalMapping:
     _require_keys(
         raw,
         {"name", "logical_module", "backend", "physical_module", "ports", "sources"},
-        set(),
+        {"memory_collision", "memory_write_priority", "model_identity", "operation", "memory_width", "memory_depth", "memory_latency", "memory_reset", "memory_initial_value"},
         "locked external mapping",
     )
     sources = tuple(
@@ -823,6 +943,15 @@ def _locked_external_mapping_from_data(value: object) -> LockedExternalMapping:
         _string(raw["physical_module"], "locked external mapping physical module"),
         _pair_tuple(raw["ports"], "locked external mapping ports"),
         sources,
+        _string(raw["memory_collision"], "memory_collision") if "memory_collision" in raw else None,
+        _string_tuple(raw["memory_write_priority"], "memory_write_priority") if "memory_write_priority" in raw else (),
+        _string(raw["model_identity"], "model_identity") if "model_identity" in raw else None,
+        _string(raw["operation"], "operation") if "operation" in raw else None,
+            _integer(raw["memory_width"], "memory_width") if "memory_width" in raw else None,
+            _integer(raw["memory_depth"], "memory_depth") if "memory_depth" in raw else None,
+            _integer(raw["memory_latency"], "memory_latency") if "memory_latency" in raw else None,
+            _string(raw["memory_reset"], "memory_reset") if "memory_reset" in raw else None,
+            _integer(raw["memory_initial_value"], "memory_initial_value") if "memory_initial_value" in raw else None,
     )
 
 

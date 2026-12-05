@@ -815,7 +815,14 @@ class CanonicalModule:
                 if function.callee_identity
                 == self.external_contract.model_callee_identity
             )
-            if len(matching) != 1:
+            if self.external_contract.model_callee_identity.startswith("state:"):
+                if len(self.memories) != 1:
+                    raise ValueError("stateful external model requires exactly one memory")
+                from zlang.opt.identity import stateful_external_model_identity
+                expected = stateful_external_model_identity(self)
+                if self.external_contract.model_callee_identity != expected:
+                    raise ValueError("stateful external model identity mismatch")
+            elif len(matching) != 1:
                 raise ValueError(
                     "canonical external contract must reference exactly one function"
                 )

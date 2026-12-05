@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from . import observations
 from zlang.diagnostics import diagnostic_source
 from zlang.ir import csr as ir_csr
@@ -141,6 +143,7 @@ class SemanticModuleFinalizer:
             request_responses=tuple(request_responses),
             aggregate_protocol_endpoints=tuple(aggregate_protocol_endpoints),
             csr_blocks=tuple(csr_blocks),
+            memories=tuple(memories),
             source_unit=effective_source_unit,
             source_digest=effective_source_digest,
         )
@@ -167,7 +170,7 @@ class SemanticModuleFinalizer:
             )
 
         external_contract = None
-        if module.external_model is not None:
+        if module.external_model is not None and not module.external_stateful_model:
             if module_signature is None or hardware.external_model_function is None:
                 raise SemanticError(
                     f"external module '{module.name}' requires a resolved named interface",
@@ -387,6 +390,23 @@ class SemanticModuleFinalizer:
                 pure_context.services.expression_arena.provenance_table
             ),
         )
+        if module.external_stateful_model:
+            try:
+                ir_external.validate_clocked_memory_model(result)
+            except ValueError as error:
+                raise SemanticError(str(error), code="ZL-EXTERN-UNSUPPORTED") from error
+            from zlang.opt.identity import stateful_external_model_identity
+            from zlang.opt.module_lowering import lower
+            identity = stateful_external_model_identity(lower(result))
+            result = replace(result, external_contract=ir_external.ExternalModuleContract(
+                module.name, module_signature, identity,
+                source_origin=SourceOrigin(
+                    module.external_origin,
+                    f"external module {module.name}",
+                    effective_source_unit,
+                    effective_source_digest,
+                ) if module.external_origin is not None else None,
+            ))
         # Verification identity finalization remains demand-driven and has one
         # compiler-owned semantic owner.
         result = _VERIFICATION_IDENTITIES.finalize(result)

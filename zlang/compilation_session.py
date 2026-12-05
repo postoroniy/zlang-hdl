@@ -188,6 +188,7 @@ class CompilationSession:
         implementation_contributions: tuple[implementation_request_api.ImplementationContribution, ...] = (),
         allow_external_enum_inputs: bool = False,
         physical_inputs: PhysicalCompilationInputs | None = None,
+        project_mapping_profile: str | None = None,
         analysis_needs: AnalysisNeeds = AnalysisNeeds.NONE,
         intent_structural_cache: IntentStructuralExplorationCache | None = None,
     ) -> None:
@@ -249,6 +250,7 @@ class CompilationSession:
             intent_structural_cache or IntentStructuralExplorationCache()
         )
         self._physical_inputs = physical_inputs or PhysicalCompilationInputs()
+        self._project_mapping_profile = project_mapping_profile
         self._formal_artifact_provider = FormalArtifactProvider(
             None
             if self._options.formal_cache is None
@@ -759,11 +761,13 @@ class CompilationSession:
         return self.planning.target_planning_result
 
     @property
-    def physical_formal_records(self) -> tuple[formal_exploration.FormalExplorationRecord, ...]:
+    def physical_formal_records(
+        self,
+    ) -> tuple[formal_exploration.FormalExplorationRecord, ...]:
         return self.planning.physical_formal_records
 
     def _build_planning(self) -> _PlanningProduct:
-        return compilation_selection.PlanningBuilder().build(
+        result = compilation_selection.PlanningBuilder().build(
             self._selection,
             target_evidence=self._options.target_evidence,
             target_evidence_path=self._options.target_evidence_path,
@@ -773,6 +777,161 @@ class CompilationSession:
             formal_config=self._formal_config(check_only=False),
             formal_verifier=self._options.formal_verifier,
         )
+        if self._project_mapping_profile is None:
+            return result
+        from dataclasses import replace
+        from zlang.backend.external import (
+            load_profile_external_mappings,
+            ordinary_mapping_resources,
+        )
+        from zlang.project import ProjectLock, ProjectManifest
+
+        if (
+            self.physical_inputs.project_manifest is None
+            or self.physical_inputs.project_lock is None
+        ):
+            raise ValueError("project mapping profile requires locked project inputs")
+        manifest = ProjectManifest.load(self.physical_inputs.project_manifest)
+        lock = ProjectLock.load(self.physical_inputs.project_lock)
+        raw = manifest.profiles.get(self._project_mapping_profile, {})
+        names = raw.get("external-mappings", ())
+        if not names:
+            return result
+        ordinary_names = set()
+
+        def collect_ordinary(current):
+            if current.external_contract is None:
+                ordinary_names.add(current.name)
+            for child in current.children:
+                collect_ordinary(child)
+
+        collect_ordinary(result.module)
+        if not any(
+            item.name in names and item.logical_module in ordinary_names
+            for item in manifest.external_mappings
+        ):
+            return result
+        mappings = load_profile_external_mappings(
+            manifest, lock, self._project_mapping_profile, result.module
+        )
+        ordinary = tuple(item for item in mappings if item.model_name is not None)
+        if not ordinary:
+            if raw.get("mapping-mode", "required") == "preferred":
+                from zlang.implementation_plans import BackendPlanStatus
+
+                graph = result.implementation_graph
+                if (
+                    graph is not None
+                    and graph.is_generic
+                    and result.target_planning_result is None
+                ):
+                    graph = replace(
+                        graph,
+                        selection_policy="preferred",
+                        legality_evidence=(
+                            *graph.legality_evidence,
+                            "preferred project mapping incompatible; generic implementation retained",
+                        ),
+                    )
+                    plans = replace(
+                        result.backend_plans,
+                        plans=tuple(
+                            replace(
+                                plan,
+                                status=BackendPlanStatus.GENERIC_FALLBACK,
+                                graph=graph,
+                                reason="preferred project mapping incompatible; generic implementation retained",
+                            )
+                            if plan.backend == "systemverilog"
+                            else plan
+                            for plan in result.backend_plans.plans
+                        ),
+                        selected_graph=graph,
+                    )
+                    return replace(
+                        result, implementation_graph=graph, backend_plans=plans
+                    )
+            return result
+        fallback_names = ()
+        if raw.get("mapping-mode", "required") == "preferred":
+            chosen_names = {item.model_name for item in ordinary}
+            fallback_names = tuple(
+                sorted(
+                    {
+                        item.logical_module
+                        for item in manifest.external_mappings
+                        if item.name in names
+                        and item.model_identity is not None
+                        and item.logical_module in ordinary_names
+                        and item.logical_module not in chosen_names
+                    }
+                )
+            )
+        request = self._selection.implementation_request
+        if request.formal_policy in {
+            formal_exploration.FormalPolicy.REQUIRED_BMC,
+            formal_exploration.FormalPolicy.REQUIRED_PROVEN,
+        }:
+            raise ValueError(
+                "required formal policy cannot accept an unverified project physical module"
+            )
+        if request.evidence_policy is costs.SourcePolicy.MEASURED_REQUIRED:
+            raise ValueError(
+                "measured-required policy cannot accept an unmeasured project physical module"
+            )
+        graph = result.implementation_graph
+        if (
+            graph is None
+            or not graph.is_generic
+            or result.target_planning_result is not None
+        ):
+            raise ValueError(
+                "ordinary project module mapping cannot be combined with another architecture or target plan"
+            )
+        nodes = ordinary_mapping_resources(result.module, ordinary)
+        if not nodes:
+            raise ValueError("ordinary module mapping selects no semantic instance")
+        operations = {item.operation for item in ordinary}
+        if len(operations) != 1:
+            raise ValueError("mixed project memory and module mappings are not yet supported")
+        graph = replace(
+            graph,
+            architecture_template_identity=("project.mapped_memory.v1" if operations == {"memory"} else "project.mapped_modules.v1"),
+            resources=tuple(nodes),
+            realization_backend="direct_systemverilog",
+            selection_policy=raw.get("mapping-mode", "required"),
+            physical_binding_identities=tuple(
+                sorted(m.logical_extern_identity for m in ordinary)
+            ),
+            legality_evidence=(
+                *graph.legality_evidence,
+                "user-provided physical model equivalence unverified",
+                *(
+                    f"preferred project mapping '{name}' incompatible; generic implementation retained"
+                    for name in fallback_names
+                ),
+            ),
+        )
+        from zlang.implementation_plans import BackendPlanStatus
+
+        backend_plans = replace(
+            result.backend_plans,
+            plans=tuple(
+                replace(
+                    plan,
+                    status=BackendPlanStatus.SELECTED,
+                    graph=graph,
+                    reason=("project mapping selected; physical equivalence unverified"
+                            + ("; generic fallback for " + ", ".join(fallback_names) if fallback_names else "")),
+                    architecture=graph.architecture_template_identity,
+                )
+                if plan.backend == "systemverilog"
+                else plan
+                for plan in result.backend_plans.plans
+            ),
+            selected_graph=graph,
+        )
+        return replace(result, implementation_graph=graph, backend_plans=backend_plans)
 
     @property
     def target_instance(self):

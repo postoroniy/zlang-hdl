@@ -15,9 +15,63 @@ When updating an entry, retain its ID, the affected build, the reproducer, the e
 
 | ID | Status | Finding and next check |
 | --- | --- | --- |
-| PROVENANCE-ALREADY-LANDED | `[fixed]` | Public `9f0dbe1f` rejected a Dependabot squash when two endorsed paths were already present with identical Git objects and modes. The audit now checks those exact entries and rejects extra or altered changes. [Regression](tests/release/test_review_commit_audit.py) · [Failed hosted run](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914386) |
-| EDA-COLD-VERILATOR | `[ need to check]` | The [first Pinned EDA attempt](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914325/attempts/1) timed out on a cold Verilator build at 15 seconds. The [same-SHA retry](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914325/attempts/2) passed the isolated test, remaining regression, performance and Gowin/Lattice qualification with unchanged limits. The original timeout cause remains unknown. |
+| PROVENANCE-ALREADY-LANDED | `[fixed]` | On public `9f0dbe1f`, [commit provenance](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914386) rejected PR #29's squash: two endorsed paths had already landed byte-for-byte and mode-for-mode on main. The working-tree audit accepts only such exact prior results and continues rejecting extra or different changes. [Regression](tests/release/test_review_commit_audit.py) and replay of the four PR paths against the two landing paths pass; hosted validation of the fix remains pending. |
+| EDA-COLD-VERILATOR | `[ need to check]` | On public `9f0dbe1f`, [Pinned EDA](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914325) timed out building one CDC comparison at 15 seconds; the following Gowin/ECP5 stage did not run. The same isolated test passed locally with the pinned Verilator and unchanged limit. The [same-SHA hosted rerun, attempt 2](https://github.com/postoroniy/zlang-hdl/actions/runs/46663914325/attempts/2) passed the isolated test, 6,589 remaining tests, 1,228 subtests, six performance cases and the Gowin/ECP5 physical qualification without changing the limit. The original timeout cause remains unconfirmed. |
 | MATH-ARCH-TIMEOUT | `[ need to check]` | The a3 notes record a timeout for a separate architecture equivalence check. The public example records a depth-10 result for `MathExplore`. To resolve the older report, identify the original `MathArchitecture` topology and compare its candidate and proof relation with an a24 result. The guide gives the bounded command for the selected topology. The cause of the historical timeout is open. [Original report](https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/CHANGELOG.md#L1200) · [Example and command](https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/examples/verification/math-exploration.md#L195) |
+
+## Public external-module and hierarchy triage (1 December 2026)
+
+The baseline for this work is public commit
+`256eb2688da552d5a005f594c4c84eeb9a6fdb08`. The implementation and results
+in this section refer to the subsequently modified, uncommitted public working
+tree, not that commit or the published a24 artifacts. A `[fixed]` entry here
+means the bounded reproducer passes in that working tree; it does not claim a
+committed or released fix. Physical macro behavior remains independently
+unverified.
+
+| ID | Status | Result |
+| --- | --- | --- |
+| EXTERN-CLOCKED-MEMORY | `[fixed]` | Bounded 1RW, same-clock 2RW and same-clock 1RW+1R models support locked external mappings, native execution and Direct-SV. A 512×32 2RW old-collision witness covers simultaneous writes and declared priority; a 256×32 1RW+1R witness covers same- and cross-port old collisions; other 2RW collision policies and general stateful models remain unsupported. Physical macro behavior must be independently verified. |
+| EXTERN-PROFILE-RETARGET | `[fixed]` | Distinct named profiles can select separately locked physical mappings of the same logical extern; selecting two implementations in one profile remains an error. Native and Icarus replay cover synthetic FPGA/ASIC-style wrappers with different pin names. |
+| USER-MODULE-PHYSICAL-MAPPING | `[need to check]` | A bounded named scalar module can be mapped by profile with its exact locked model identity. Native retains the original model; the graph and artifact record the selected instances and mark physical equivalence unverified. Preferred mappings can fall back for unsupported ordinary-module shapes; generic mode keeps the original implementation. Nested models cannot be physically mapped, and multiple specializations, target architectures, source maps and recursive formal binding remain unsupported. |
+| SIM-COMPARE-SELECTED-MAPPING | `[fixed]` | Simulation comparison retains the selected mapped RTL and detects a deliberately incorrect physical counter. Verification bundle publication fails closed for mapped physical modules rather than proving only the generic model. |
+| USER-MEMORY-ARCHITECTURE | `[need to check]` | Profiles can select a bounded root-level ordinary 1RW memory with a registered read, old collision behavior, preserved contents and cleared read data; supported scalar combinational outputs can also use that read data and direct inputs. Arbitrary internal/multiport memory selection is not supported by this route. The synthetic model and physical HDL are compared in native/Icarus and a bounded RTL miter; no SKY130 macro or physical implementation is qualified. |
+| INDEXED-AGGREGATE-ENDPOINT | `[fixed]` | Explicit ready/valid member drivers and observations for indexed children now work for the qualified profile. Native and Icarus distinguish two lanes; missing, duplicate, wrong-owner and cyclic drivers are rejected. General nested aggregate connections and non-ready/valid protocols are not included. |
+| LEXICAL-INDEX-TRIAGE | `[not confirmed]` | A synthetic caller/callee with nested generated indices returns distinct values 17 and 249 in native simulation. Existing lexical-index controls also pass. |
+| RECORD-FIELD-CYCLE-TRIAGE | `[not confirmed]` | A nested-record child binding with a feedback expression only in an unused field returns the independent input. A true cycle through the consumed field is rejected. |
+
+Replay the synthetic controls with
+`python -m pytest -q tests/semantic/test_public_migration_boundaries.py`.
+The existing external mapping, hash/lock and emitted RTL controls are in
+`tests/integration/test_external_project_mapping.py`; bounded clocked memory
+controls are in `tests/integration/test_stateful_external_memory.py`.
+
+## Public compiler repair checkpoint (5 December 2026)
+
+These results apply to the uncommitted public working tree based on `9f0dbe1f`,
+not to the published a24 downloads. Existing external mapping and hierarchy
+work is preserved.
+
+| ID | Status | Reproducer and repair |
+| --- | --- | --- |
+| FIFO-RESET-NEGATION | `[fixed]` | Raw active-low asynchronous FIFO resets rendered a nested logical negation as `!!rst_n`, rejected by Icarus. Parenthesize the operand in the shared FIFO logic renderer. Both polarities retain the controller equations and pass native, Icarus and Verilator queue traces. [Regression](tests/simulation/test_native_jit_multiclock_hierarchy.py) |
+| PACKED-STATIC-SLICE | `[fixed]` | Static bits combined with scalar OR inside a packed vector lost high bits in Yosys. Named sources now use direct selects; compound sources use the existing exact typed temporary planner before selection. Widths 1/2/8/65, signed and compound operands, native U/X and RTL X/Z controls are covered. Independent actual-RTL assertions prove the result; restoring the old spelling gives a counterexample. [Regression](tests/integration/test_single_bit_vector_projection.py) |
+| CHILD-INDEX-RANGE | `[fixed]` | A child output typed `u2` or `bits<2>` was rejected as a runtime index of `vec<4,u8>`. Use its conservative unsigned type interval without parent-local refinements. Wider and signed unsafe indices remain rejected. [Regression](tests/integration/test_runtime_selected_instance_outputs.py) |
+| INDEXED-RV-LEAF-RECHECK | `[not confirmed]` | The current tree already handles scalar ready/valid leaves and generated payload observations on connected instance arrays. Distinct lane values and ownership/cycle controls pass; no additional production change was needed. Direct unconnected aggregate-driver forms remain outside the qualified profile. [Synthetic controls](tests/semantic/test_public_migration_boundaries.py) |
+
+## Nested reset and resource indices (5 December 2026)
+
+The following fixes are in the uncommitted public tree based on `acbbf467`;
+they do not change the published a24 artifacts.
+
+| ID | Status | Reproducer and resolution |
+| --- | --- | --- |
+| NESTED-MULTICLOCK-RESET | `[fixed]` | Two/three-level multi-clock hierarchy with synchronized reset release passed semantic analysis but failed Direct-SV publication. Compare original semantic domain contracts separately from the internal conditioned-reset ABI. True release-contract mismatches still reject. Both polarities preserve one root conditioner per domain, asynchronous assertion and exact two-edge release. [Regression](tests/simulation/test_native_jit_multiclock_hierarchy.py) |
+| RESOURCE-INDEX-RANGE | `[fixed]` | FIFO fronts, RAM/ROM read data and ready/valid payloads of `u2` or `bits<2>` incorrectly rejected indexing a four-element vector. Use the conservative unsigned type interval without parent-local refinements. Wider/signed indices still reject. Independent queue/memory/layout references, tagged controls and actual-RTL indexing assertions pass. [Regression](tests/integration/test_resource_vector_indices.py) |
+
+Reset formal witnesses use coincident clocks; separate and paused clocks are
+checked in native, Icarus and Verilator traces. Resource formal witnesses prove
+indexing of observed storage values, without assuming storage correspondence.
 
 ## Fixes after a24
 

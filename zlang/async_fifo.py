@@ -81,7 +81,7 @@ class FifoLogic:
             for arg in self.args
         )
         if self.op == "not":
-            body = f"!{operands[0]}"
+            body = f"!({operands[0]})"
             return body if top_level else f"({body})"
         if self.op in {"and", "or", "eq", "ne", "xor"}:
             operator = {

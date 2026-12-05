@@ -97,6 +97,11 @@ def publish_compilation_verification_bundle(
     observations or assumptions produce an explicit non-executable plan.
     """
 
+    graph = result.implementation_graph
+    if graph is not None and graph.architecture_template_identity in {"project.mapped_modules.v1", "project.mapped_memory.v1"}:
+        raise ir_formal.FormalError(
+            "verification bundles for project-mapped physical modules are not supported"
+        )
     source_design = result.formal_design
     source_assumptions = tuple(
         item for item in source_design.properties

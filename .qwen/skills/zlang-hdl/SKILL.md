@@ -194,3 +194,13 @@ pre-edge structured logs and explicit EOF behavior. Activation requires a named
 `simulation` block and channel bindings; inactive blocks do not alter hardware.
 The runnable `examples/simulation_io.zhl` includes reset, stalls and drain;
 VS Code provides **Debug simulation I/O**. Use fresh file outputs or console `-`.
+
+## Project-defined physical mappings
+
+For an external module or memory macro, follow
+[the mapping guide](../../../docs/hierarchy-protocols.md) and the
+[project lock contract](../../../docs/projects-dependencies.md). Preserve
+ports, timing, reset, and collision behavior; pin sources and model identity.
+Check the documented bounded shapes and selection mode. Native uses the
+ZLang model while RTL comparison executes selected HDL. Never claim a user
+macro is proven or a particular foundry qualified solely from its mapping.

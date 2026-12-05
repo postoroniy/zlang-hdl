@@ -131,6 +131,34 @@ class ModuleHierarchyAnalyzer:
         )
         assignments = list(assignment_product.assignments)
         assigned_outputs = set(assignment_product.assigned_outputs)
+        # Arrays of aggregate endpoints in this profile use explicit member drives.
+        # Check all incoming leaves after the normal binding and ownership pass.
+        bound = {
+            (item.instance, item.port)
+            for item in assignment_product.instance_bindings
+        }
+        for array, length in module_context.scope.instance_arrays.items():
+            for index in range(length):
+                owner = f"{array}[{index}]"
+                child = child_irs[owner]
+                if not child.aggregate_protocol_endpoints:
+                    continue
+                for port in child.ports:
+                    if port.protocol is not ir_interfaces.InterfaceProtocol.READY_VALID:
+                        continue
+                    signals = (
+                        (ir_interfaces.ReadyValidSignal.PAYLOAD,
+                         ir_interfaces.ReadyValidSignal.VALID)
+                        if port.direction is ir_module.PortDirection.INPUT
+                        else (ir_interfaces.ReadyValidSignal.READY,)
+                    )
+                    for signal in signals:
+                        name = ir_interfaces.ready_valid_field_name(port.name, signal)
+                        if (owner, name) not in bound:
+                            raise SemanticError(
+                                f"instance '{owner}' protocol input "
+                                f"'{port.name}.{signal.value}' has no explicit driver"
+                            )
         _HIERARCHY_DEPENDENCY_VALIDATOR.validate(
             child_irs,
             assignment_product.instance_bindings,

@@ -1111,9 +1111,13 @@ class InstanceElaborator:
             }
             for port in child.ports
         )
-        if child.aggregate_protocol_endpoints:
+        if child.aggregate_protocol_endpoints and any(
+            member.protocol is not ir_interfaces.InterfaceProtocol.READY_VALID
+            for endpoint in child.aggregate_protocol_endpoints
+            for member in endpoint.members
+        ):
             raise SemanticError(
-                f"instance array '{name}' does not support aggregate protocol children"
+                f"instance array '{name}' supports only ready/valid aggregate protocol members"
             )
         _validate_request_response_array(name, child, wire_only)
         if not wire_only and not ready_valid:

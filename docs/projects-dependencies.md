@@ -104,12 +104,12 @@ the previously accepted lock usable.
 `zlang lock update` resolves dependencies; it is not a package installer or a
 step required for every single-file invocation.
 
-Bounded scalar `extern module` implementations may also be declared under
+Supported `extern module` implementations may also be declared under
 `[external-mappings.NAME]` and selected by a profile's
 `external-mappings = ["NAME"]`.  The lock records every HDL source path and
 SHA-256.  Paths are project-relative, must remain inside the project, and may
-not be symlinks. The mapping changes generated SystemVerilog without changing
-the behavior expressed by the ZLang source.
+not be symlinks. The mapping changes generated SystemVerilog; its HDL must be independently
+checked against the behavior expressed by the ZLang source.
 
 ## Optional exact compiler and stdlib lock
 
@@ -187,3 +187,10 @@ checkout.
 
 Ordinary compilation remains offline; resolved module contents and their
 recorded digests define the accepted dependency contents.
+
+Project-defined mappings also support bounded ordinary modules and a restricted
+direct root 1RW memory. `model-identity` binds the exact source model. The
+selected HDL remains a user-provided implementation whose equivalence must be
+checked independently; it is not established by the lock. For supported
+shapes, memory attributes, selection modes and simulator limitations, see
+[project-defined mappings](hierarchy-protocols.md#project-defined-direct-ram-mapping).

@@ -162,3 +162,14 @@ Use [the canonical I/O chapter](../../../../docs/simulation-io.md) for
 `simulation NAME @ CLOCK`, guarded `read`/`write`, `drive` and explicit EOF.
 These are bounded testbench effects, inactive unless selected with named channels.
 Do not translate them into hardware file I/O or change reset/clock contracts.
+
+## Project-defined modules and memories
+
+The [mapping guide](../../../../docs/hierarchy-protocols.md) owns the
+supported external and ordinary-module shapes, project profile selection,
+source and model pins, and the restricted direct 1RW memory route. Preserve
+clock/reset, latency, initialization, byte masks, and collision behavior.
+Native executes the ZLang model and RTL comparison exercises the selected HDL;
+physical equivalence is a separate obligation. Do not assume arbitrary RAM
+macros, multiple ports, black-box simulation, or operation-level DSP mapping
+are supported by this route.

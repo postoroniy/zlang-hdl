@@ -37,11 +37,11 @@ Schematic use inside a project containing the shown `src/fir.zhl` and profile:
 zlang src/fir.zhl --profile release --systemverilog build/Fir.sv
 ```
 
-A profile may select pinned scalar external-module mappings with
+A profile may select pinned external-module mappings with
 `external-mappings = ["vendor-add"]`.  Mapping declarations live in the
 top-level `external-mappings` tables of `zlang.toml`; their source files and
-hashes are fixed by `zlang.lock`. They may change generated SystemVerilog but
-do not change the source-language behavior of the design.
+hashes are fixed by `zlang.lock`. The supplied HDL must be checked independently against the source-language
+behavior of the design.
 
 Only the selected profile is parsed strictly. This permits a project to carry
 profiles for newer compilers without making unrelated builds fail. Selecting
@@ -103,3 +103,9 @@ Current boundaries are deliberate: one backend is selected per named profile,
 II is limited to existing semantics, and profiles cannot introduce protocol,
 CDC, memory, retiming, or formal capabilities that the typed compiler does not
 already support.
+
+Project mappings also cover supported ordinary modules and a restricted direct
+root 1RW memory. The profile's `mapping-mode` chooses generic, preferred or
+required selection; consult the
+[mapping contract](hierarchy-protocols.md#project-defined-direct-ram-mapping)
+for the exact supported shape and independent physical qualification.

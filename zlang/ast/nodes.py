@@ -1680,8 +1680,9 @@ class Module:
     # ``parameters`` may carry concrete effective values during elaboration.
     declared_parameters: tuple[ModuleParameter, ...] = ()
     # Present only for the bounded ``extern module`` declaration.  The named
-    # function is the complete backend-independent semantic model.
+    # function or a bounded stateful module is the semantic model.
     external_model: str | None = None
+    external_stateful_model: bool = field(default=False, repr=False)
     external_origin: SourceSpan | None = field(default=None, compare=False)
     tagged_unions: tuple[TaggedUnionDecl, ...] = ()
     # Declaration-only source units use one syntax carrier. Import merging
