@@ -212,14 +212,12 @@ def test_semantic_equivalence_packing_reference_is_visible_and_mutation_fails() 
     )
     assert correct.status is EquivalenceStatus.BOUNDED_PASS
 
-    # Target the live signed-nibble projection of ``y``.  Mutating the first
-    # textual shift would only alter the independent ``reversed`` output and
-    # cannot falsify this ``y`` equivalence property.
-    mutated = implementation.replace(
-        "4'(4'(($unsigned(signed_value)) >> 4))",
-        "4'(4'(($unsigned(signed_value)) >> 3))",
-        1,
-    )
+    # Mutate the live signed-nibble select of ``y``. Named static slices
+    # now use direct selects; changing a shift in ``reversed`` would not reach
+    # this property. Require one exact site and preserve the four-bit width.
+    target = "signed_value[7:4]"
+    assert implementation.count(target) == 1
+    mutated = implementation.replace(target, "signed_value[6:3]", 1)
     assert mutated != implementation
     _, bad_source, bad_trace_metadata = _semantic_equivalence(
         module, mutated, module.name, "direct_systemverilog"

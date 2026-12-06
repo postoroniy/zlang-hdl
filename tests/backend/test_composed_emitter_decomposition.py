@@ -59,6 +59,12 @@ VERILATOR = shutil.which("verilator")
 # four old RTL/manifest digests exactly. Only AxiCsrTop gains those wires;
 # its public ABI, source maps and 77 bindings remain fixed apart from
 # artifact hashes. The other three controls remain byte-identical.
+# The static-slice correctness repair selects named values directly and seals
+# compound slice sources in exact-width temporaries. Replaying only those two
+# historical owners reproduces all four previous RTL/manifest digests. Only
+# AxiCsrTop changes; all 77 bindings, source locations and public ports remain
+# identical apart from artifact/build hashes. The other three controls retain
+# their byte-exact captures.
 EXPECTED_ARTIFACTS = {
     ("hierarchical_protocol.zhl", "ProtocolTop"): (
         "f5d21496e9bf9f2ab7ec2bc22425eed42112200c9ab1de1339bab221973377f9",
@@ -79,8 +85,8 @@ EXPECTED_ARTIFACTS = {
         29,
     ),
     ("axi_csr_top.zhl", "AxiCsrTop"): (
-        "096bd467220025a2f8ced179e94b4ed971678112e0afa4699de7e83d79d08426",
-        "01f2b81e1277be55465a798a7b379021a9720f0b8dde7a05eabd55c3b7d542b0",
+        "a7c9c9c0dd935597ef7236d02b2eff46d4cbb7bd0fda6a19c88dfeaa48ac54cf",
+        "0e5e2b01a97ecae9579dbd7bcb452ad96709dd2b7debbf48e6790b27f0220f0e",
         77,
     ),
 }

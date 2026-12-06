@@ -2734,7 +2734,7 @@
     {
       "mode": "0644",
       "path": "tests/backend/test_composed_emitter_decomposition.py",
-      "sha256": "3b0a453743f78cda5bd0a22d2142dd4117a20d468e926c8cfe00542c6fb90b50"
+      "sha256": "0acaad4293685e6e4cb3e6bbf37b87cee7aa5e70db85feb2353f8ecbad2c1362"
     },
     {
       "mode": "0644",
@@ -3729,7 +3729,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_packing_backends.py",
-      "sha256": "21d3c0717588d3d3aa523a765dd62b068325c86cc97a2140e8bb68dbc58c0768"
+      "sha256": "7d4c4ca2b6dda11a45263cfdfa8a602aa52882d8ae11896761fceef4ecd97c63"
     },
     {
       "mode": "0644",
