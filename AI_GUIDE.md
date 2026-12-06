@@ -245,3 +245,11 @@ contracts. The current direct-memory selection is limited to the root-level
 Native simulation uses the ZLang model; RTL comparison exercises the selected
 HDL. A user-supplied model or matching pin names is not proof that a physical
 macro is equivalent, synthesizable, or qualified for a foundry.
+
+## Optional compile-time module branches
+
+Module-level `if Enabled { q <- x }` may omit `else`. The false specialization
+contains no update; preserve the register initializer, reset and normal hold
+behavior. Use `when` for runtime conditions. See the
+[compile-time conditions](docs/expressions-functions-generics.md) and
+[quick reference](docs/language-quick-reference.md).

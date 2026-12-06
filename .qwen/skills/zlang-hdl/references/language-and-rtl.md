@@ -173,3 +173,10 @@ Native executes the ZLang model and RTL comparison exercises the selected HDL;
 physical equivalence is a separate obligation. Do not assume arbitrary RAM
 macros, multiple ports, black-box simulation, or operation-level DSP mapping
 are supported by this route.
+
+## Optional compile-time module branches
+
+A module-level `if Enabled { q <- x }` may omit `else`. In the false
+specialization there is no update; register hold and declared reset still
+apply. Use `when` for runtime control. Follow the
+[canonical condition semantics](../../../../docs/expressions-functions-generics.md).

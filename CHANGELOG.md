@@ -11,6 +11,9 @@ incompatible input explicitly.
 
 ## Unreleased
 
+- Fix module-level compile-time `if` without `else`: omit the parser's absent
+  branch marker and preserve update, hold and reset behavior (STATIC-IF-NO-ELSE).
+
 - Preserve source reset-contract validation across nested multi-clock emission
   while retaining one root synchronized-release owner (NESTED-MULTICLOCK-RESET).
 - Admit safe unsigned vector indices from FIFO fronts, RAM/ROM read data and

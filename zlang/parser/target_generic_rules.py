@@ -649,7 +649,12 @@ class TargetAndGenericRules:
     @v_args(meta=True)
     def compile_time_if_decl(self, meta: object, items: list[object]) -> ast_nodes.CompileTimeIfDecl:
         condition = items[0]
-        true_items = tuple(item for item in items[1:] if not _tagged(item, "compile_time_else_decl"))
+        # An absent optional else contributes a Lark placeholder, not a
+        # declaration in the selected true branch.
+        true_items = tuple(
+            item for item in items[1:]
+            if item is not None and not _tagged(item, "compile_time_else_decl")
+        )
         false = next(
             (item[1] for item in items[1:] if _tagged(item, "compile_time_else_decl")),
             (),

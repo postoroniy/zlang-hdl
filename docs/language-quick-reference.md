@@ -238,6 +238,11 @@ module Queue<type T,D=4> where D >= 2 && is_power_of_two(D) {
 }
 ```
 
+Module-level `if Enabled { q <- x }` can omit `else`. A false specialization
+contributes no update; the declared register still holds and resets normally.
+Use `when` for runtime control. See
+[specialization-time conditions](expressions-functions-generics.md).
+
 Integer `%` is compile-time only: it may appear in generic arguments, static
 indices and compile-time `if`. It has the precedence of multiplication and
 division and uses floor modulo (`-5 % 3 == 1`, `5 % -3 == -1`). An evaluated

@@ -272,6 +272,25 @@ module Stage<D=1> {
 }
 ```
 
+A module-level specialization `if` may omit `else`:
+
+```zlang
+module OptionalStage<Enabled=1> {
+    clock clk reset rst
+    in x : bits<8>
+    out y : bits<8>
+    reg q : bits<8> = 7
+    if Enabled { q <- x }
+    y = q
+}
+```
+
+With `Enabled=1`, each non-reset clock edge updates `q` from `x`. With
+`Enabled=0`, the specialization contains no update and `q` holds its state.
+In both cases, the declared synchronous reset restores `q` to 7. Changing `x`
+between edges does not update the register. This is compile-time selection;
+use `when` for runtime control.
+
 Only the selected branch is semantically checked. Runtime signals are rejected
 in compile-time conditions with a suggestion to use `?:`, `mux`, `switch`, or a
 guarded action.
