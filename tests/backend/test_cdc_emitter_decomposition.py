@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,9 +16,8 @@ from zlang.compiler import compile_source
 ROOT = Path(__file__).resolve().parents[2]
 VERILATOR = shutil.which("verilator")
 
-# Captured from the monolithic emitters immediately before the mechanical CDC
-# extraction.  These hashes make byte-for-byte rendering and artifact identity
-# part of the decomposition's regression contract.
+# Frozen bytes for the public CDC examples. Each existing lint case checks the
+# complete emitted artifact against its capture before invoking Verilator.
 EXPECTED_HASHES = {
     ("systemverilog", "cdc_level.zhl"):
         "ebee5e933701fa027d0a6966b149f765152eedb48c556ece422ca3e0c55f1067",
@@ -25,8 +25,10 @@ EXPECTED_HASHES = {
         "460450861d8aca7600fa8653602b37bdec1dedee1608a450a0cfe483b316a16b",
     ("systemverilog", "cdc_handshake.zhl"):
         "1f2fe7014f8f73a6a67232b3374b829cc877ea4897299894399baaa29485aa59",
+    # Reviewed against public 3d4397c1: only NOT operand parentheses differ.
+    # The former unused capture had no replayable source binding in that baseline.
     ("systemverilog", "cdc_async_fifo.zhl"):
-        "9706d65ec0a8ce629c6fc60a3309abb7e152f6241f719f3c3c1dd26fa21608a3",
+        "57743ecccda38b6cc945284220805b48e61b27328660d3400ead52ebe1a8f18f",
 }
 
 
@@ -108,8 +110,12 @@ def test_extracted_systemverilog_cdc_is_strict_lint_clean(
     module = compile_source(
         (ROOT / "examples" / example).read_text(),
     ).ir
+    text = emit_systemverilog(module)
+    assert hashlib.sha256(text.encode()).hexdigest() == EXPECTED_HASHES[
+        ("systemverilog", example)
+    ]
     rtl = tmp_path / f"{module.name}.sv"
-    rtl.write_text(emit_systemverilog(module))
+    rtl.write_text(text)
     completed = subprocess.run(
         (
             VERILATOR or "verilator",
