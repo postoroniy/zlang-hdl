@@ -59,6 +59,15 @@ work is preserved.
 | CHILD-INDEX-RANGE | `[fixed]` | A child output typed `u2` or `bits<2>` was rejected as a runtime index of `vec<4,u8>`. Use its conservative unsigned type interval without parent-local refinements. Wider and signed unsafe indices remain rejected. [Regression](tests/integration/test_runtime_selected_instance_outputs.py) |
 | INDEXED-RV-LEAF-RECHECK | `[not confirmed]` | The current tree already handles scalar ready/valid leaves and generated payload observations on connected instance arrays. Distinct lane values and ownership/cycle controls pass; no additional production change was needed. Direct unconnected aggregate-driver forms remain outside the qualified profile. [Synthetic controls](tests/semantic/test_public_migration_boundaries.py) |
 
+## Packed aggregate projection repair (7 December 2026)
+
+This repair is in the public working tree based on `976bb1f9`; it does not
+change the published a24 downloads.
+
+| ID | Status | Reproducer and resolution |
+| --- | --- | --- |
+| PACKED-AGGREGATE-PROJECTION | `[fixed]` | Conditional tuple, struct and static vector projections inside packed bitwise expressions agreed in native/Icarus/Verilator but produced an incorrect Yosys netlist. The shared Direct-SV materialization planner now gives computed projection sources an exact-width temporary, extending the bit-slice contract while retaining demanded-leaf runtime struct selection. Existing width cases cover 1/2/8/65 bits, binary and U/X/X/Z observations, independent netlist replay and actual-RTL assertions. Three isolated missing-boundary mutations each produce a counterexample on the affected output. [Regression](tests/integration/test_single_bit_vector_projection.py) |
+
 ## Nested reset and resource indices (5 December 2026)
 
 The following fixes are in the uncommitted public tree based on `acbbf467`;

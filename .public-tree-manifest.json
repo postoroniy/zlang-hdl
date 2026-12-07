@@ -154,7 +154,7 @@
     {
       "mode": "0664",
       "path": "CHANGELOG.md",
-      "sha256": "321002ff3ed2a0b63bb6a002b74e9a6bea887d005fe42391d20511f2eb4f8aa3"
+      "sha256": "95b2d33bd9c51b64fcf95c525baab53f846ce40fe26eb763d63ce82344024a8f"
     },
     {
       "mode": "0644",
@@ -239,7 +239,7 @@
     {
       "mode": "0664",
       "path": "bugs.md",
-      "sha256": "e620134f44b683a6556157235f1dde8c3acb4786b1873defc1179aa46392f81f"
+      "sha256": "00e55220a9f14729810b5ae8e1813cd49a539fe5f49e13c6791d5f5bb5728ceb"
     },
     {
       "mode": "0644",
@@ -3964,7 +3964,7 @@
     {
       "mode": "0664",
       "path": "tests/integration/test_single_bit_vector_projection.py",
-      "sha256": "6cf51e62ff19885e63e8210c9dcfa2e4514bcf6dc84b7b6a3fb5b4093d75a58f"
+      "sha256": "494c70f283b138b51c44bbeb51859d75ee0a141b475a1eafeea66c8ca41e71f3"
     },
     {
       "mode": "0644",
@@ -6349,7 +6349,7 @@
     {
       "mode": "0644",
       "path": "zlang/backend/expression_materialization.py",
-      "sha256": "536936d022636104e54180dc3b00c6e9cadbb81982fb898f9a60d5666fb9db4a"
+      "sha256": "f3e23fd3b7a0b0a4360b7c934eee6bc9b9f848c3701efdd77646d341698d754a"
     },
     {
       "mode": "0644",

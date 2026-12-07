@@ -11,6 +11,9 @@ incompatible input explicitly.
 
 ## Unreleased
 
+- Preserve exact-width tuple, struct and static vector projections in packed
+  expressions through Yosys synthesis (PACKED-AGGREGATE-PROJECTION).
+
 - Fix module-level compile-time `if` without `else`: omit the parser's absent
   branch marker and preserve update, hold and reset behavior (STATIC-IF-NO-ELSE).
 
