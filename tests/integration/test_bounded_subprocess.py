@@ -102,6 +102,21 @@ def _check_owned_session_lifetimes(tmp_path, monkeypatch):
     """A retained leader owns reparented engines, not an independent sentinel."""
     original_stop = bounded._stop_owned_session
     original_reap = bounded._OwnedSessionProcess.reap_after_cleanup
+    original_communicate = bounded._OwnedSessionProcess.communicate
+    prepared = set()
+
+    def communicate(process, *args, **kwargs):
+        if process not in prepared:
+            prepared.add(process)
+            # Keep the fixture's existing 0.5-second readiness budget separate
+            # from the unchanged 0.15-second timeout exercise. The enclosing
+            # 1.5-second wall assertion still includes both phases and cleanup.
+            deadline = time.monotonic() + 0.5
+            while not ready.exists():
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("owned-session fixture did not become ready")
+                time.sleep(0.005)
+        return original_communicate(process, *args, **kwargs)
     cleaned = set()
     reaped = []
 
@@ -121,23 +136,31 @@ def _check_owned_session_lifetimes(tmp_path, monkeypatch):
     with monkeypatch.context() as scoped:
         scoped.setattr(bounded, "_stop_owned_session", stop)
         scoped.setattr(bounded._OwnedSessionProcess, "reap_after_cleanup", reap)
+        scoped.setattr(bounded._OwnedSessionProcess, "communicate", communicate)
         for mode in ("normal", "nonzero", "timeout"):
             receipt = tmp_path / f"owned-{mode}.json"
+            ready = tmp_path / f"ready-{mode}"
             engine = (
                 "import json,os,pathlib,time;os.setpgrp();"
                 + ("child=os.fork();os._exit(0) if child else None;" if mode == "timeout" else "")
-                + "open(" + repr(str(receipt)) + ",'w').write(json.dumps({"
+                + "receipt=pathlib.Path(" + repr(str(receipt)) + ");"
+                + "receipt.with_suffix('.tmp').write_text(json.dumps({"
                 "'pid':os.getpid(),'start':int(pathlib.Path('/proc/self/stat').read_text()"
-                ".rsplit(')',1)[1].split()[19]),'session':os.getsid(0)}));time.sleep(3)"
+                ".rsplit(')',1)[1].split()[19]),'session':os.getsid(0)}));"
+                "receipt.with_suffix('.tmp').replace(receipt);time.sleep(3)"
             )
             pipes = "" if mode == "timeout" else ",stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL"
             wrapper = (
-                "import pathlib,subprocess,sys,time;child=subprocess.Popen([sys.executable,'-c',"
+                "import pathlib,subprocess,sys,time;"
+                + ("time.sleep(0.2);" if mode == "timeout" else "")
+                + "child=subprocess.Popen([sys.executable,'-c',"
                 + repr(engine) + "]" + pipes + ");"
                 + ("child.wait(timeout=0.5);" if mode == "timeout" else "")
                 + "deadline=time.monotonic()+0.5;\nwhile not pathlib.Path("
                 + repr(str(receipt)) + ").exists() and time.monotonic()<deadline:time.sleep(0.005)\n"
+                + "assert pathlib.Path(" + repr(str(receipt)) + ").is_file();"
                 "print('partial-output',flush=True);print('partial-error',file=sys.stderr,flush=True);"
+                "pathlib.Path(" + repr(str(ready)) + ").touch();"
                 + ("time.sleep(3)" if mode == "timeout" else f"sys.exit({7 if mode == 'nonzero' else 0})")
             )
             sentinel = subprocess.Popen(
