@@ -99,7 +99,7 @@ def _compare_cold_verilator(program, events, directory, monkeypatch):
     def cold_build_commands(simulator, **options):
         assert simulator == "verilator"
         build, run = tool_commands(simulator, **options)
-        return (build[0], "--build-jobs", str(jobs), *build[1:]), run
+        return (build[0], "--build-jobs", str(jobs), "-MAKEFLAGS", "--trace", *build[1:]), run
 
     monkeypatch.setattr(simulation_compare, "_tool_commands", cold_build_commands)
     monkeypatch.setenv("CXXFLAGS", (os.environ.get("CXXFLAGS", "") + " -O0 -pipe").strip())
@@ -114,6 +114,12 @@ def _compare_cold_verilator(program, events, directory, monkeypatch):
             object_dir = directory / "build" / "obj"
             objects = sorted(path.name for path in object_dir.glob("*.o") if path.is_file())
             note = "Verilator object files present at build timeout: " + (", ".join(objects) or "(none)")
+            link_products = sorted(
+                f"{path.name}:{path.stat().st_size} bytes"
+                for path in object_dir.iterdir()
+                if path.is_file() and (path.suffix == ".a" or path.name == "compare_sim")
+            ) if object_dir.is_dir() else []
+            note += "\nVerilator link products: " + (", ".join(link_products) or "(none)")
             error.add_note(note)
             with (directory / "compile.log").open("a", encoding="utf-8") as log:
                 log.write(f"\n{note}\n")
