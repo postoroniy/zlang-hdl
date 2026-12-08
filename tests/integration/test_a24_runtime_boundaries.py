@@ -92,9 +92,9 @@ def _checked_rtl_ports(tmp_path, rtl, top="Top"):
 
 
 def _compare_cold_verilator(program, events, directory, monkeypatch):
-    # The model and three runtime objects can compile in parallel on a four-core runner.
+    # Keep the reviewed two-job bound; affinity alone does not guarantee build headroom.
     tool_commands = simulation_compare._tool_commands
-    jobs = min(4, len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else 2
+    jobs = 2
 
     def cold_build_commands(simulator, **options):
         assert simulator == "verilator"
