@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 from io import BytesIO
 import json
+import subprocess
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -222,6 +223,7 @@ def test_dependabot_alias_is_specific_to_hosted_bot_and_final_trailers(monkeypat
 
 
 def test_dependabot_squash_replays_each_endorsement_and_the_complete_tree(monkeypatch, tmp_path):
+    monkeypatch.setattr(audit, "_clean_squash_tree", lambda *args: False)
     merged, push_evidence = _dependabot_metadata()
     sha = merged["sha"]
     repo = {"nameWithOwner": "owner/repo"}
@@ -302,9 +304,20 @@ def test_dependabot_squash_replays_each_endorsement_and_the_complete_tree(monkey
     with pytest.raises(ReviewCommitAuditError, match="squash tree"):
         run(merged, push_evidence, advanced, *responses)
 
+    # A proven clean three-way tree still requires every original endorsement.
+    with monkeypatch.context() as scope:
+        scope.setattr(audit, "_clean_squash_tree", lambda *args: True)
+        assert run(merged, push_evidence, advanced, *responses,
+                   bot_commit, original_push, human) == (sha,)
+        with pytest.raises(ReviewCommitAuditError, match="cryptographic signature"):
+            run(merged, push_evidence, advanced, *responses, bot_commit, original_push,
+                {**human, "verification": {"verified": False, "reason": "unsigned"}})
+        with pytest.raises(ReviewCommitAuditError, match="original push"):
+            run(merged, push_evidence, advanced, *responses, bot_commit, no_bot_push)
 
 
-def test_squash_already_landed_paths_require_exact_result_and_no_extra_delta():
+
+def test_squash_already_landed_paths_require_exact_result_and_no_extra_delta(tmp_path, monkeypatch):
     old, new, unrelated = ("100644", "1" * 40), ("100755", "2" * 40), ("100644", "3" * 40)
     source = {"pin": (old, new), "already": (old, new), "deleted": (old, None)}
     landed = {"pin": (old, new)}
@@ -316,8 +329,91 @@ def test_squash_already_landed_paths_require_exact_result_and_no_extra_delta():
     assert not audit._endorsed_squash_delta(source, {"pin": (old, unrelated)}, {})
     assert not audit._endorsed_squash_delta(source, {"pin": (old, ("100644", "2" * 40))}, {})
 
+    # Exercise the actual isolated Git reconstruction, without external network.
+    fixture = tmp_path / "origin"
+    real_run = subprocess.run
+
+    def git(*arguments):
+        result = real_run(("git", "-C", str(fixture), *arguments), check=True,
+                          capture_output=True, text=True, timeout=30)
+        return result.stdout.strip()
+
+    fixture.mkdir()
+    git("init", "--template=", "--initial-branch=main")
+    git("config", "user.name", "Fixture")
+    git("config", "user.email", "fixture@example.invalid")
+    git("config", "commit.gpgsign", "false")
+    pins = fixture / "pins"
+    pins.write_text("first=1\n\n\nsecond=1\n")
+    git("add", ".")
+    git("commit", "-m", "base")
+    base = git("rev-parse", "HEAD")
+    pins.write_text("first=2\n\n\nsecond=1\n")
+    git("commit", "-am", "source")
+    head = git("rev-parse", "HEAD")
+    git("checkout", "-B", "landing", base)
+    pins.write_text("first=1\n\n\nsecond=2\n")
+    git("commit", "-am", "independent main change")
+    parent = git("rev-parse", "HEAD")
+    expected = git("merge-tree", "--write-tree", parent, head)
+    calls = []
+
+    def reconstruct(command, **kwargs):
+        calls.append((command, kwargs))
+        assert kwargs["timeout"] == 30
+        environment = kwargs["env"]
+        assert environment["GIT_CONFIG_GLOBAL"] == audit.os.devnull
+        assert environment["GIT_CONFIG_NOSYSTEM"] == "1"
+        assert "GIT_CONFIG_COUNT" not in environment
+        assert "GH_TOKEN" not in environment and "GITHUB_TOKEN" not in environment
+        if "fetch" in command:
+            assert "https://github.com/owner/repo.git" in command
+            command = tuple(str(fixture) if item == "https://github.com/owner/repo.git"
+                            else item for item in command)
+            kwargs["env"] = {**environment, "GIT_ALLOW_PROTOCOL": "file"}
+        return real_run(command, **kwargs)
+
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "merge.evil.driver")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "false")
+    monkeypatch.setenv("GH_TOKEN", "fixture-token")
+    monkeypatch.setattr(audit.subprocess, "run", reconstruct)
+    assert audit._clean_squash_tree("owner/repo", base, head, parent, expected)
+    for ref in (base, head, parent):
+        assert not audit._clean_squash_tree("owner/repo", base, head, parent,
+                                            git("rev-parse", ref + "^{tree}"))
+    # Extra content, executable-bit drift and dropped files cannot match.
+    pins.write_text("first=2\n\n\nsecond=2\n")
+    (fixture / "extra").write_text("unendorsed")
+    git("add", ".")
+    assert not audit._clean_squash_tree("owner/repo", base, head, parent, git("write-tree"))
+    git("rm", "-f", "extra")
+    git("update-index", "--chmod=+x", "pins")
+    assert not audit._clean_squash_tree("owner/repo", base, head, parent, git("write-tree"))
+    git("rm", "--cached", "-f", "pins")
+    assert not audit._clean_squash_tree("owner/repo", base, head, parent, git("write-tree"))
+    # Conflicting changes are refused even when the supplied tree is otherwise valid.
+    git("reset", "--hard", parent)
+    pins.write_text("first=3\n\n\nsecond=2\n")
+    git("commit", "-am", "conflict")
+    conflicting = git("rev-parse", "HEAD")
+    assert not audit._clean_squash_tree("owner/repo", base, head, conflicting, expected)
+    for invalid in ("--help", "a" * 39):
+        with pytest.raises(ReviewCommitAuditError, match="identity"):
+            audit._clean_squash_tree("owner/repo", invalid, head, parent, expected)
+    for stage in ("init", "fetch", "merge-tree"):
+        def unavailable(command, **kwargs):
+            if stage in command:
+                raise subprocess.TimeoutExpired(command, 30)
+            return reconstruct(command, **kwargs)
+        monkeypatch.setattr(audit.subprocess, "run", unavailable)
+        with pytest.raises(ReviewCommitAuditError, match="timed out"):
+            audit._clean_squash_tree("owner/repo", base, head, parent, expected)
+    assert calls
+
 
 def test_dependabot_squash_accepts_only_exact_already_landed_paths(monkeypatch):
+    monkeypatch.setattr(audit, "_clean_squash_tree", lambda *args: False)
     repo = {"nameWithOwner": "owner/repo"}
     original_base = {"oid": "a" * 40, "tree": {"oid": "1" * 40}}
     original = {"oid": "b" * 40, "tree": {"oid": "2" * 40},

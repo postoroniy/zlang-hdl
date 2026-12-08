@@ -11,6 +11,14 @@ incompatible input explicitly.
 
 ## Unreleased
 
+- Align merged Z3 5.4.2, Playwright 1.65.2 and TextMate 9.4.0 dependencies
+  with their audited toolchain pins; preserve strict mismatch checks.
+- Verify overlapping Dependabot squash changes against their exact clean
+  three-way merge tree while retaining every original signature and DCO check.
+
+- Admit safe unsigned tuple and tagged-union field projections as runtime indices;
+  preserve signed and out-of-range rejection (PROJECTED-INDEX-RANGE).
+
 - Preserve exact-width tuple, struct and static vector projections in packed
   expressions through Yosys synthesis (PACKED-AGGREGATE-PROJECTION).
 

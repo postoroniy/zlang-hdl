@@ -64,6 +64,10 @@ def static_value_range(
         # type.  That exact type interval remains a sound conservative proof
         # even when the aggregate came from a register or child output.
         return unsigned_type_range(declared.type)
+    if isinstance(expression, (ir_expr.TupleProject, ir_expr.UnionField)):
+        # Canonical projections validate the selected member and its exact type.
+        # Parent-local name refinements do not constrain an aggregate member.
+        return unsigned_type_range(expression.type)
     if isinstance(expression, ir_expr.Truncate):
         return (
             ir_expr.ValueRange(0, (1 << expression.type.width) - 1, "truncate")

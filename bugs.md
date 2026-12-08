@@ -59,6 +59,25 @@ work is preserved.
 | CHILD-INDEX-RANGE | `[fixed]` | A child output typed `u2` or `bits<2>` was rejected as a runtime index of `vec<4,u8>`. Use its conservative unsigned type interval without parent-local refinements. Wider and signed unsafe indices remain rejected. [Regression](tests/integration/test_runtime_selected_instance_outputs.py) |
 | INDEXED-RV-LEAF-RECHECK | `[not confirmed]` | The current tree already handles scalar ready/valid leaves and generated payload observations on connected instance arrays. Distinct lane values and ownership/cycle controls pass; no additional production change was needed. Direct unconnected aggregate-driver forms remain outside the qualified profile. [Synthetic controls](tests/semantic/test_public_migration_boundaries.py) |
 
+## Dependabot integration repair (8 December 2026)
+
+These repairs are in the public working tree based on `09740c00` after PRs
+#30–#33. Published a24 artifacts are unchanged.
+
+| ID | Status | Result |
+| --- | --- | --- |
+| DEPENDABOT-AUDIT-PINS | `[fixed]` | Merged dependency updates left the release Z3 pin and editor Playwright/TextMate audit pins stale. Release metadata now selects Z3 5.4.2; both editor dependencies use the reviewed toolchain owner. Existing metadata, lock and installed-version checks reject stale values. Fresh solver binding, formal/cache controls and editor checks qualify the selected versions without relaxing gates. |
+| PROVENANCE-CLEAN-MERGE | `[fixed]` | On `09740c00`, the auditor rejected PR #33 because its package/lock blobs predated the separately merged TextMate update. An isolated, bounded Git reconstruction now accepts only the exact clean three-way tree of the endorsed original patch and landing parent. Real PR #33 reconstruction matches the published tree. Existing checks still require the complete original chain, verified bot push, cryptographic signatures and DCO trailers; conflicts, extra content, missing files, mode drift, wrong trees and reconstruction failures are refused. [Controls](tests/release/test_review_commit_audit.py) |
+
+## Projected index range repair (7 December 2026)
+
+This repair is in the public working tree based on `9e87a2bf`; the published
+a24 artifacts are unchanged.
+
+| ID | Status | Result |
+| --- | --- | --- |
+| PROJECTED-INDEX-RANGE | `[fixed]` | Safe `u2` tuple components and tagged-union payload fields were rejected as vector/packed-bit read or vector-register write indices because range analysis omitted their canonical projection nodes. The range owner now uses their validated declared unsigned type interval, without applying parent-name guard refinements. Signed and too-wide indices remain rejected. Existing scenarios cover both projection kinds, read/write/reset behavior, unsigned/raw type bounds and unrelated guard isolation. Native/Icarus/Verilator agree with independent observations; actual RTL is PROVEN at depth 8 / 30 seconds and a wrong-index assertion produces a counterexample. [Range and refusal controls](tests/semantic/test_vector_state_update.py) · [Backend replay](tests/integration/test_runtime_index_expressions.py) |
+
 ## Packed aggregate projection repair (7 December 2026)
 
 This repair is in the public working tree based on `976bb1f9`; it does not

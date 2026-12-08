@@ -95,34 +95,65 @@ def test_direct_sv_runtime_expression_index_simulates(tmp_path: Path) -> None:
 def test_runtime_vector_indices_keep_expression_width_on_reads_and_writes(tmp_path: Path) -> None:
     path = tmp_path / "indexed.zhl"
     path.write_text("""
+        union Request { Empty Indexed { lane:u2 } }
         module Top {
             clock clk reset rst in i:u2 in v:u8
             out picked,switched,first:u8
+            out tuple_read,union_read:u8
+            out tuple_bit,union_bit:bit
+            out tuple_packed,union_packed:bits<32>
+            p:(u2,bit)=(i,0)
+            request:Request = i!=2 ? Request.Indexed { lane=truncate<2>(v) } : Request.Empty
+            request_index:u2=match request {
+                Request.Empty => 0
+                Request.Indexed { lane } => lane
+            }
+            typed_values:vec<4,u8>=[17,53,101,193]
+            reg tuple_lanes:vec<4,u8>=repeat(0)
+            reg union_lanes:vec<4,u8>=repeat(0)
             out reg published:vec<8,u8>=repeat(0)
             table:vec<8,u8>=[10,20,30,40,50,60,70,80]
             reg lanes:vec<4,u8>=repeat(0)
             rule write when 1 {
                 lanes[i << 1] <- v
                 published[i << 1] <- v
+                tuple_lanes[p[0]] <- v
+                union_lanes[request_index] <- v
             }
             picked=table[i << 1]
             switched=table[switch i { 0 => 0 else => i << 1 }]
             first=lanes[0]
+            tuple_read=typed_values[p[0]]
+            union_read=typed_values[request_index]
+            tuple_bit=bitcast<bits<4>>(truncate<4>(v))[p[0]]
+            union_bit=bitcast<bits<4>>(truncate<4>(v))[request_index]
+            tuple_packed=pack(tuple_lanes)
+            union_packed=pack(union_lanes)
         }
     """)
     events, expected = [], []
     stored = [0] * 8
+    tuple_stored, union_stored = [0] * 4, [0] * 4
     for cycle, index in enumerate((0, 2, 3, 0, 1)):
         value = 7 + cycle
         lane = (index << 1) & 3
+        union_index = (value & 3) if index != 2 else 0
         if cycle:
             stored[lane] = value
+            tuple_stored[index] = value
+            union_stored[union_index] = value
         events.append({
             "set": {"i": index, "v": value}, "reset": {"rst": cycle == 0}, "edges": ["clk"],
         })
         expected.append({
             "picked": 10 * (lane + 1), "switched": 10 * (lane + 1), "first": stored[0],
             "published": sum(byte << (8 * offset) for offset, byte in enumerate(stored)),
+            "tuple_read": (17, 53, 101, 193)[index],
+            "union_read": (17, 53, 101, 193)[union_index],
+            "tuple_bit": (value >> index) & 1,
+            "union_bit": (value >> union_index) & 1,
+            "tuple_packed": sum(byte << (8 * offset) for offset, byte in enumerate(tuple_stored)),
+            "union_packed": sum(byte << (8 * offset) for offset, byte in enumerate(union_stored)),
         })
     result = compare_program(
         sim.compile(path), events, simulator="iverilog", artifact_directory=tmp_path / "icarus", timeout=30,

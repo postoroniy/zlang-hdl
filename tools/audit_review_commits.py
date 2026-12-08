@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -262,6 +263,46 @@ def _endorsed_squash_delta(source: dict, merged: dict, parent_to_source: dict) -
     return not (source.keys() - merged.keys()) & parent_to_source.keys()
 
 
+def _clean_squash_tree(
+    repository: str, base: str, head: str, parent: str, expected_tree: str,
+) -> bool:
+    """Reconstruct the exact clean merge of the endorsed patch onto main.
+
+    An isolated bare repository prevents checkout, hooks, replace refs or local
+    merge drivers from changing the result. Only immutable public Git objects
+    are fetched; no branch, worktree or remote ref is modified.
+    """
+    if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+", repository)
+            or repository.split("/")[1] in {".", ".."}
+            or not all(re.fullmatch(r"[0-9a-f]{40}", oid)
+                       for oid in (base, head, parent, expected_tree))):
+        raise ReviewCommitAuditError("invalid clean squash reconstruction identity")
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.startswith("GIT_") and key not in {"GH_TOKEN", "GITHUB_TOKEN"}}
+    environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                       GIT_CONFIG_SYSTEM=os.devnull, GIT_ATTR_NOSYSTEM="1",
+                       GIT_ALLOW_PROTOCOL="https", GIT_TERMINAL_PROMPT="0")
+    try:
+        with tempfile.TemporaryDirectory(prefix="zlang-review-merge-") as temporary:
+            commands = (
+                ("git", "init", "--bare", "--template=", temporary),
+                ("git", "-C", temporary, "fetch", "--no-tags", "--no-recurse-submodules",
+                 "--depth=1", f"https://github.com/{repository}.git", base, head, parent),
+                ("git", "-C", temporary, "merge-tree", "--write-tree",
+                 f"--merge-base={base}", parent, head),
+            )
+            for index, command in enumerate(commands):
+                result = subprocess.run(command, capture_output=True, text=True,
+                                        timeout=30, check=False, env=environment)
+                if index == 2 and result.returncode == 1:
+                    return False  # A conflict is never accepted as an endorsement.
+                if result.returncode != 0:
+                    raise ReviewCommitAuditError("clean squash reconstruction command failed")
+            return result.stdout.strip() == expected_tree
+    except (OSError, subprocess.TimeoutExpired):
+        raise ReviewCommitAuditError("clean squash reconstruction unavailable or timed out") from None
+
+
 def _squashed_originals(repository: str, identity: str) -> list[str]:
     merged = _github_commit_fields(repository, identity, _SQUASH_FIELDS)
     error = ReviewCommitAuditError(f"cannot verify Dependabot squash tree and PR for {identity}")
@@ -282,7 +323,8 @@ def _squashed_originals(repository: str, identity: str) -> list[str]:
         if not all(re.fullmatch(r"[0-9a-f]{40}", oid) for oid in
                    (*source_trees, *merge_trees, parent["oid"], merge_parent["oid"])):
             raise error
-        same_parent = parent["oid"] == merge_parent["oid"]
+        source_base = parent["oid"]
+        same_parent = source_base == merge_parent["oid"]
         shas = []
         for original in originals:
             sha = original["oid"]
@@ -297,11 +339,15 @@ def _squashed_originals(repository: str, identity: str) -> list[str]:
             source_delta = _tree_delta(repository, *source_trees)
             merge_delta = _tree_delta(repository, *merge_trees)
             if source_delta != merge_delta:
-                if any(path not in source_delta or change != source_delta[path]
-                       for path, change in merge_delta.items()):
-                    raise error
-                parent_to_source = _tree_delta(repository, merge_trees[0], source_trees[1])
-                if not _endorsed_squash_delta(source_delta, merge_delta, parent_to_source):
+                exact_delta = all(path in source_delta and change == source_delta[path]
+                                  for path, change in merge_delta.items())
+                if exact_delta:
+                    parent_to_source = _tree_delta(repository, merge_trees[0], source_trees[1])
+                    exact_delta = _endorsed_squash_delta(source_delta, merge_delta, parent_to_source)
+                if not exact_delta and not _clean_squash_tree(
+                    repository, source_base, originals[-1]["oid"],
+                    merge_parent["oid"], merged["tree"]["oid"],
+                ):
                     raise error
         return shas
     except ReviewCommitAuditError:

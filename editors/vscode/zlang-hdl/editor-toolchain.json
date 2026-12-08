@@ -8,7 +8,8 @@
   "esbuild": "0.28.2",
   "vscodeTestElectron": "3.1.0",
   "vsce": "4.1.1",
-  "playwright": "1.65.1",
+  "playwright": "1.65.2",
   "typescript": "6.0.3",
-  "minimatch": "11.0.1"
+  "minimatch": "11.0.1",
+  "vscodeTextmate": "9.4.0"
 }

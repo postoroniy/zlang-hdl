@@ -123,6 +123,38 @@ def test_registered_struct_field_retains_range_for_read_and_vector_update() -> N
     )
     assert [item["selected"] for item in outputs] == [0, 0, 0, 0, 0, 0, 22]
 
+    # Projections use their declared type, never an unrelated parent-name guard.
+    from zlang.ir import types
+    from zlang.semantic.expression_ranges import static_value_range
+
+    for type_ in (types.UIntType(2), types.BitsType(2), types.UIntType(3), types.SIntType(2)):
+        tuple_type = types.TupleType((type_, types.BitType()))
+        tuple_projection = expr.TupleProject(expr.InputRef("p", tuple_type), 0, type_)
+        union_type = types.TaggedUnionType(
+            "Choice", (types.TaggedUnionVariant(
+                "Data", (types.TaggedUnionField("index", type_),),
+            ),), "projected-range-control",
+        )
+        union_projection = expr.UnionField(expr.InputRef("p", union_type), "Data", "index", type_)
+        expected = None if isinstance(type_, types.SIntType) else expr.ValueRange(
+            0, (1 << type_.width) - 1, "static_type",
+        )
+        for projection in (tuple_projection, union_projection):
+            assert static_value_range(projection) == expected
+            assert static_value_range(projection, {
+                "p": expr.ValueRange(0, 0, "guard"),
+                "index": expr.ValueRange(0, 0, "guard"),
+            }) == expected
+        if type_.width == 3 or isinstance(type_, types.SIntType):
+            for source in (
+                f"module Bad {{ in p:({type_},bit) in values:vec<4,u8> out y:u8 y=values[p[0]] }}",
+                f"union Choice {{ Empty Data {{ index:{type_} }} }} "
+                "module Bad { in p:Choice in values:vec<4,u8> out y:u8 "
+                "y=match p { Choice.Empty=>0 Choice.Data{index}=>values[index] } }",
+            ):
+                with pytest.raises(SemanticError):
+                    _compile(source)
+
 
 def test_struct_with_update_field_preserves_a_tighter_constant_range() -> None:
     module = _compile(

@@ -28,6 +28,10 @@ function assertToolchain() {
   assert.equal(manifest.engines.vscode, `^${toolchain.vscodeStable.version}`);
   assert.equal(manifest.dependencies['vscode-languageclient'], toolchain.vscodeLanguageClient);
   assert.equal(manifest.devDependencies.esbuild, toolchain.esbuild);
+  for (const [dependency, owner] of [['playwright', 'playwright'], ['vscode-textmate', 'vscodeTextmate']]) {
+    assert.equal(manifest.devDependencies[dependency], toolchain[owner]);
+    assert.equal(json(`node_modules/${dependency}/package.json`).version, toolchain[owner]);
+  }
   assert.equal(manifest.devDependencies['@vscode/test-electron'], toolchain.vscodeTestElectron);
   assert.equal(manifest.devDependencies.typescript, toolchain.typescript);
   assert.equal(manifest.devDependencies['@vscode/vsce'], toolchain.vsce);

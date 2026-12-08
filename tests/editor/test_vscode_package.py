@@ -25,7 +25,7 @@ PINS = {
     "@vscode/vsce": TOOLCHAIN["vsce"],
     "esbuild": TOOLCHAIN["esbuild"],
     "vscode-oniguruma": "2.0.1",
-    "vscode-textmate": "9.3.2",
+    "vscode-textmate": TOOLCHAIN["vscodeTextmate"],
     "playwright": TOOLCHAIN["playwright"],
     "typescript": TOOLCHAIN["typescript"],
 }
@@ -583,14 +583,16 @@ class VSCodePackageTests(unittest.TestCase):
     def test_playwright_manifest_and_lock_must_match_reviewed_toolchain(self) -> None:
         package = _json((EXT / "package.json").read_bytes())
         lock = _json((EXT / "package-lock.json").read_bytes())
-        self.assertEqual(package["devDependencies"]["playwright"], TOOLCHAIN["playwright"])
-        altered = copy.deepcopy(package)
-        altered["devDependencies"]["playwright"] = "0.0.1"
-        with self.assertRaisesRegex(VSIXAuditError, "dev dependencies must be pinned"):
-            validate_metadata(altered, native=True)
-        lock["packages"]["node_modules/playwright"]["version"] = "0.0.1"
-        with self.assertRaisesRegex(VSIXAuditError, "unlocked direct dependency: playwright"):
-            validate_lock(package, lock)
+        for dependency, owner in (("playwright", "playwright"), ("vscode-textmate", "vscodeTextmate")):
+            self.assertEqual(package["devDependencies"][dependency], TOOLCHAIN[owner])
+            altered = copy.deepcopy(package)
+            altered["devDependencies"][dependency] = "0.0.1"
+            with self.assertRaisesRegex(VSIXAuditError, "dev dependencies must be pinned"):
+                validate_metadata(altered, native=True)
+            altered_lock = copy.deepcopy(lock)
+            altered_lock["packages"][f"node_modules/{dependency}"]["version"] = "0.0.1"
+            with self.assertRaisesRegex(VSIXAuditError, f"unlocked direct dependency: {dependency}"):
+                validate_lock(package, altered_lock)
 
     def test_vsce_manifest_and_lock_must_match_reviewed_toolchain(self) -> None:
         package = _json((EXT / "package.json").read_bytes())
@@ -718,7 +720,7 @@ class VSCodePackageTests(unittest.TestCase):
         status = json.loads((ROOT / "release/status.json").read_text(encoding="utf-8"))
         self.assertEqual(
             {tool: status["eda_toolchain"][tool] for tool in ("verilator", "yosys", "z3")},
-            {"verilator": "5.053", "yosys": "0.70", "z3": "5.4.1"},
+            {"verilator": "5.053", "yosys": "0.70", "z3": "5.4.2"},
         )
         self.assertNotIn("python3.12", guide)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
