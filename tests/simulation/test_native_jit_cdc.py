@@ -167,6 +167,7 @@ def test_cdc_lowering_matches_existing_oracle_and_native_runtime(
         _check_scalar_reset_trace(path, top, tmp_path)
     elif top == "CdcHandshake":
         _check_handshake_queue(path, tmp_path / "handshake")
+        _check_handshake_reset_polarities(tmp_path / "handshake-polarities")
 
 
 def _check_handshake_queue(path: Path, directory: Path, simulator: str = "iverilog") -> None:
@@ -217,6 +218,139 @@ def _check_handshake_queue(path: Path, directory: Path, simulator: str = "iveril
         observations = [(f["source_ready"], f["destination_valid"],
                          f["destination_payload"] if f["destination_valid"] else None) for f in trace]
         assert observations == expected, "one-slot handshake queue trace"
+
+
+
+def _check_handshake_reset_polarities(directory: Path, simulator: str = "iverilog") -> None:
+    from zlang.simulation_compare import compare_program
+
+    both = (SOURCE, DESTINATION)
+    # Independent post-event contract. Release needs two edges per domain;
+    # request and acknowledgement each cross two old-state synchronizer stages.
+    # Columns: edges, reset asserted, payload, valid, ready, then expected outputs.
+    rows = (
+        ((), True, 0, 0, 0, 0, 0, 0),
+        ((), False, 0, 0, 0, 0, 0, 0),
+        ((SOURCE,), False, 0, 0, 0, 0, 0, 0),
+        ((DESTINATION,), False, 0, 0, 0, 0, 0, 0),
+        ((SOURCE,), False, 0, 0, 0, 1, 0, 0),
+        ((), False, 0, 0, 0, 1, 0, 0),
+        ((DESTINATION,), False, 0, 0, 0, 1, 0, 0),
+        ((), False, 165, 1, 0, 1, 0, 0),
+        ((SOURCE,), False, 165, 1, 0, 0, 0, 165),
+        ((SOURCE,), False, 60, 1, 0, 0, 0, 165),
+        ((DESTINATION,), False, 60, 1, 0, 0, 0, 165),
+        ((DESTINATION,), False, 60, 1, 0, 0, 1, 165),
+        ((), False, 60, 1, 0, 0, 1, 165),
+        ((SOURCE,), False, 60, 1, 0, 0, 1, 165),
+        ((DESTINATION,), False, 60, 1, 0, 0, 1, 165),
+        (both, False, 60, 1, 1, 0, 0, 165),
+        ((SOURCE,), False, 60, 1, 0, 0, 0, 165),
+        ((), False, 60, 1, 0, 0, 0, 165),
+        ((SOURCE,), False, 60, 1, 0, 1, 0, 165),
+        ((SOURCE,), False, 60, 1, 0, 0, 0, 60),
+        ((DESTINATION,), False, 0, 0, 0, 0, 0, 60),
+        ((DESTINATION,), False, 0, 0, 0, 0, 1, 60),
+        ((), False, 0, 0, 0, 0, 1, 60),
+        # Flush a live unconsumed token while both clocks are stopped.
+        ((), True, 0, 0, 0, 0, 0, 0),
+        ((), False, 0, 0, 0, 0, 0, 0),
+        (both, False, 0, 0, 0, 0, 0, 0),
+        ((SOURCE,), False, 0, 0, 0, 1, 0, 0),
+        ((SOURCE,), False, 231, 1, 0, 0, 0, 231),
+        ((DESTINATION,), False, 0, 0, 0, 0, 0, 231),
+        ((DESTINATION,), False, 0, 0, 0, 0, 0, 231),
+        ((DESTINATION,), False, 0, 0, 0, 0, 1, 231),
+        (both, False, 0, 0, 1, 0, 0, 231),
+        ((SOURCE,), False, 0, 0, 1, 0, 0, 231),
+        ((SOURCE,), False, 0, 0, 1, 1, 0, 231),
+        (both, False, 0, 0, 1, 1, 0, 231),
+        ((), True, 0, 0, 0, 0, 0, 0),
+    )
+    events = [
+        {"edges": list(edges),
+         "reset": {"source_reset": reset, "destination_reset": reset},
+         "set": _rv(payload, valid, ready)}
+        for edges, reset, payload, valid, ready, *_ in rows
+    ]
+    expected = tuple(
+        {"source_ready": ready, "destination_valid": valid, "destination_payload": payload}
+        for *_, ready, valid, payload in rows
+    )
+    template = (ROOT / "examples/cdc_handshake.zhl").read_text()
+    for source_polarity, destination_polarity in (
+        ("active_high", "active_high"), ("active_low", "active_high"),
+        ("active_high", "active_low"), ("active_low", "active_low"),
+    ):
+        case = directory / f"{source_polarity}-{destination_polarity}"
+        case.mkdir(parents=True)
+        source = template
+        for reset, clock, polarity in (
+            ("source_reset", SOURCE, source_polarity),
+            ("destination_reset", DESTINATION, destination_polarity),
+        ):
+            declaration = f"reset {reset} @ {clock}"
+            assert source.count(declaration) == 1
+            source = source.replace(
+                declaration,
+                f"async reset {reset} @ {clock} {{ polarity {polarity} release synchronized }}",
+            )
+        path = case / "handshake.zhl"
+        path.write_text(source)
+        comparison = compare_program(
+            zlang.sim.compile(path, top="CdcHandshake"), events,
+            simulator=simulator, artifact_directory=case / "comparison",
+        )
+        assert comparison.native_trace == comparison.rtl_trace == expected
+        if simulator == "iverilog":
+            _check_handshake_mapped_trace(case / "comparison", expected)
+
+
+def _check_handshake_mapped_trace(directory: Path, expected: tuple[dict[str, int], ...]) -> None:
+    import shutil
+    import subprocess
+    import time
+
+    from zlang.common.subprocess import ProcessCleanupError, run_bounded_process, subprocess_text
+    from zlang.simulation_compare import _parse_trace
+    from zlang.simulation_comparison_testbench import DEFAULT_TESTBENCH_MODULE, STIMULUS_FILE
+
+    mapped = directory / "mapped"
+    mapped.mkdir()
+    for name in ("compare_tb.sv", STIMULUS_FILE):
+        shutil.copyfile(directory / name, mapped / name)
+    commands = (
+        ("synthesis", ("yosys", "-Q", "-T", "-p",
+            "read_verilog -sv ../design.sv; hierarchy -top CdcHandshake; "
+            "proc; opt; techmap; opt; write_verilog -noattr mapped.v")),
+        ("compile", ("iverilog", "-g2012", "-s", DEFAULT_TESTBENCH_MODULE,
+                     "-o", "mapped.sim", "mapped.v", "compare_tb.sv")),
+        ("run", ("vvp", "mapped.sim")),
+    )
+    for phase, command in commands:
+        started = time.monotonic()
+        receipt = {"command": command, "timeout_seconds": 30}
+        try:
+            result = run_bounded_process(
+                command, cwd=mapped, capture_output=True, text=True, timeout=30,
+            )
+        except (subprocess.TimeoutExpired, ProcessCleanupError, OSError) as error:
+            receipt.update(status=type(error).__name__, error=str(error))
+            (mapped / f"{phase}.log").write_text(
+                subprocess_text(getattr(error, "stdout", None))
+                + subprocess_text(getattr(error, "stderr", None))
+            )
+            raise
+        else:
+            receipt.update(status="completed", returncode=result.returncode)
+            (mapped / f"{phase}.log").write_text(result.stdout + result.stderr)
+            assert result.returncode == 0, result.stderr or result.stdout
+        finally:
+            receipt["elapsed_seconds"] = time.monotonic() - started
+            (mapped / f"{phase}.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    assert _parse_trace(
+        result.stdout, event_count=len(expected), output_names=tuple(expected[0]),
+    ) == expected
 
 
 def _check_scalar_reset_trace(path: Path, top: str, tmp_path: Path) -> None:

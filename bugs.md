@@ -59,6 +59,15 @@ work is preserved.
 | CHILD-INDEX-RANGE | `[fixed]` | A child output typed `u2` or `bits<2>` was rejected as a runtime index of `vec<4,u8>`. Use its conservative unsigned type interval without parent-local refinements. Wider and signed unsafe indices remain rejected. [Regression](tests/integration/test_runtime_selected_instance_outputs.py) |
 | INDEXED-RV-LEAF-RECHECK | `[not confirmed]` | The current tree already handles scalar ready/valid leaves and generated payload observations on connected instance arrays. Distinct lane values and ownership/cycle controls pass; no additional production change was needed. Direct unconnected aggregate-driver forms remain outside the qualified profile. [Synthetic controls](tests/semantic/test_public_migration_boundaries.py) |
 
+## Handshake reset portability repair (8 December 2026)
+
+This repair applies to the public working tree based on `b723c7f2`, not the
+published a24 downloads.
+
+| ID | Status | Reproducer and repair |
+| --- | --- | --- |
+| HANDSHAKE-RESET-NEGATION | `[fixed]` | Active-low asynchronous handshake resets emitted nested unary negation without operand parentheses (`!!...`), rejected by Icarus. Parenthesize unary operands in the handshake renderer, preserving the controller equations. The existing [native/Icarus CDC owner](tests/simulation/test_native_jit_cdc.py) and [Verilator owner](tests/systemverilog/test_cdc_parity.py) cover all four source/destination reset polarities against independent 36-event expectations, including synchronized release, paused clocks, backpressure and reset flushing. Each polarity also passes post-Yosys mapped RTL replay. The [frozen capture](tests/backend/test_cdc_emitter_decomposition.py) changes only three unary operand spellings; the other CDC captures, semantic/selected identities and native plans remain unchanged. |
+
 ## Dependabot integration repair (8 December 2026)
 
 These repairs are in the public working tree based on `09740c00` after PRs

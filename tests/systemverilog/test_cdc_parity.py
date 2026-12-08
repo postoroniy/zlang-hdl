@@ -165,3 +165,6 @@ int main() {
 ''',
         tmp_path,
     )
+    from tests.simulation.test_native_jit_cdc import _check_handshake_reset_polarities
+
+    _check_handshake_reset_polarities(tmp_path / "polarity-matrix", simulator="verilator")

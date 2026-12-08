@@ -246,7 +246,7 @@ def _emit_handshake(module: ir_module.Module, rendering: CDCRendering) -> str:
                 if isinstance(value.left, expr.Binary) and value.left.operator is expr.BinaryOperator.EQUAL:
                     return comparison(value.left, "!=")
                 prefix = "!" if isinstance(value.left, expr.InputRef) else "~"
-                return prefix + render(value.left)
+                return f"{prefix}({render(value.left)})"
         raise SystemVerilogEmissionError(f"unsupported handshake expression: {value!r}")
 
     held = names["held"]

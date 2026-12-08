@@ -24,7 +24,7 @@ EXPECTED_HASHES = {
     ("systemverilog", "cdc_pulse.zhl"):
         "460450861d8aca7600fa8653602b37bdec1dedee1608a450a0cfe483b316a16b",
     ("systemverilog", "cdc_handshake.zhl"):
-        "1f2fe7014f8f73a6a67232b3374b829cc877ea4897299894399baaa29485aa59",
+        "db169bf09fff858a39e94455e12fec918cd8c175acbfbaba0e805e3495a5d681",
     # Reviewed against public 3d4397c1: only NOT operand parentheses differ.
     # The former unused capture had no replayable source binding in that baseline.
     ("systemverilog", "cdc_async_fifo.zhl"):

@@ -239,7 +239,7 @@
     {
       "mode": "0664",
       "path": "bugs.md",
-      "sha256": "2c96c7cd1fb0ecbb90ea8c41776ae29d4d8269ce0e73094c5082316c680825f9"
+      "sha256": "c8e85c0cb70fd2bdeab7a1332c8c00d45d9b8ae63f1014ae402163d557356dfa"
     },
     {
       "mode": "0644",
@@ -2729,7 +2729,7 @@
     {
       "mode": "0644",
       "path": "tests/backend/test_cdc_emitter_decomposition.py",
-      "sha256": "071eb35e4ec494cb26028059ea24745a89f96cd8961e36f68af788183d860561"
+      "sha256": "878150dd23013d1eb41d2be2f927e89ddf59d6e1ea04503f39b84abe5c59cd5d"
     },
     {
       "mode": "0644",
@@ -5584,7 +5584,7 @@
     {
       "mode": "0644",
       "path": "tests/simulation/test_native_jit_cdc.py",
-      "sha256": "6055046581677dda070f23b27ddd4016c60f65ee859bb57f3c40e4fa3c4ec813"
+      "sha256": "e2b3a335558b43e220b7e664eb61005212195753ec44affa0eefe6a728d304f2"
     },
     {
       "mode": "0644",
@@ -5774,7 +5774,7 @@
     {
       "mode": "0644",
       "path": "tests/systemverilog/test_cdc_parity.py",
-      "sha256": "5acbd7578b2dd9bb42f2d4f92168324065cc88764c3c967721104b1fd47eeed2"
+      "sha256": "ff1c91c99420478a48a39c96b1329990940aefd0db80e3fac8a4eb2da4c17438"
     },
     {
       "mode": "0644",
@@ -6414,7 +6414,7 @@
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/cdc.py",
-      "sha256": "dc7e15dc6cab45b22b48281733db69b8442ca44a56ce704e117e56a77ab506cc"
+      "sha256": "cf802a3da0a53a474dd48c6e2eacf7a765e951e4c0cbc22b979487f191877b43"
     },
     {
       "mode": "0664",
