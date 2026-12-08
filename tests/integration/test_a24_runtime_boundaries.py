@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 import pytest
 
@@ -95,11 +96,13 @@ def _compare_cold_verilator(program, events, directory, monkeypatch):
     # Keep the reviewed two-job bound; affinity alone does not guarantee build headroom.
     tool_commands = simulation_compare._tool_commands
     jobs = 2
+    # Linux OSS CAD Suite is configured for g++; use its matching plugin wrapper.
+    make_flags = "--trace AR=gcc-ar" if sys.platform == "linux" else "--trace"
 
     def cold_build_commands(simulator, **options):
         assert simulator == "verilator"
         build, run = tool_commands(simulator, **options)
-        return (build[0], "--build-jobs", str(jobs), "-MAKEFLAGS", "--trace", *build[1:]), run
+        return (build[0], "--build-jobs", str(jobs), "-MAKEFLAGS", make_flags, *build[1:]), run
 
     monkeypatch.setattr(simulation_compare, "_tool_commands", cold_build_commands)
     monkeypatch.setenv("CXXFLAGS", (os.environ.get("CXXFLAGS", "") + " -O0 -pipe").strip())
