@@ -2,7 +2,7 @@
 
 Installation, projects, simulation, debugging, waveforms and RTL workflows.
 
-Candidate: **0.1.0a24**. Direct SystemVerilog is the production RTL backend.
+Published baseline **0.1.0a24**. This guide describes the current checkout. Direct SystemVerilog is the production RTL backend.
 
 [Language Reference](language-reference.md) · [Standard Library Guide](stdlib.md) · [User Guide](user-guide.md)
 

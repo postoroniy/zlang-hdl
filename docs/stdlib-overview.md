@@ -57,6 +57,12 @@ directory name and is not a Python or user-package import.
 | `std.arch.xilinx7_multiply` | Series-7 hard-multiplier architecture descriptions |
 | `std.arch.xilinx7_signed_product` | Signed product-reduction architecture descriptions |
 
+## Small SoC components
+
+The [RegBus SoC kit](stdlib-soc.md) provides address regions, a decode-error
+responder, initialized ROM, byte-write SRAM and a bare-metal RV32I core. Build
+the topology in ZLang using the existing RegBus32 peripherals.
+
 ## Shared floating-point library
 
 Import `std.math.fp` for `RvBinaryFloat<E,F>`. Its supported interchange profiles

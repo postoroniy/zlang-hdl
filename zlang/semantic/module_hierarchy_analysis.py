@@ -334,7 +334,7 @@ class ModuleHierarchyAnalyzer:
             assigned_outputs, hardware.port_origins,
         )
 
-        _PROTOCOL_DEPENDENCY_VALIDATOR.validate(tuple(assignments))
+        _PROTOCOL_DEPENDENCY_VALIDATOR.validate(tuple(assignments), tuple(locals_))
 
         contract_symbols: dict[str, semantic_symbols.ValueSymbol] = {**value_symbols, **outputs}
         contract_context = semantic_context.ExpressionContext(

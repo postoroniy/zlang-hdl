@@ -98,19 +98,27 @@ def board_constraints(module, artifact: BackendArtifact, board: BoardDefinition,
             raise FpgaBoardError(f'unverified board net {net!r}')
         pin = record['pins'][net]
         rtl, direction = bit_ports[key]
-        if pin['direction'] != direction or pin['io_standard'] != 'LVCMOS33':
-            raise FpgaBoardError('pin direction/IO voltage mismatch')
+        if pin['direction'] != direction:
+            raise FpgaBoardError('pin direction mismatch')
+        io_standard = pin['io_standard']
+        legal_io = ('LVCMOS33',)
+        if record['family'] == 'gowin':
+            legal_io += ('LVCMOS18',)
+        elif record['family'] == 'ecp5' and direction == 'input':
+            legal_io += ('SSTL135_I',)
+        if io_standard not in legal_io:
+            raise FpgaBoardError('unsupported board IO standard')
         pad = pin['pad']
         if not re.fullmatch(r'[A-Z]*[0-9]+', pad) or pad in pads:
             raise FpgaBoardError('invalid or duplicate package pad')
         pads.add(pad)
         if record['family'] == 'gowin':
             lines.extend([f'IO_LOC "{rtl}" {pad};',
-                          f'IO_PORT "{rtl}" IO_TYPE=LVCMOS33' +
+                          f'IO_PORT "{rtl}" IO_TYPE={io_standard}' +
                           (' PULL_MODE=UP' if pin['pull_up'] else '') + ';'])
         elif record['family'] == 'ecp5':
             lines.extend([f'LOCATE COMP "{rtl}" SITE "{pad}";',
-                          f'IOBUF PORT "{rtl}" IO_TYPE=LVCMOS33' +
+                          f'IOBUF PORT "{rtl}" IO_TYPE={io_standard}' +
                           (' PULLMODE=UP' if pin['pull_up'] else '') + ';'])
         else:
             raise FpgaBoardError('unsupported board FPGA family')

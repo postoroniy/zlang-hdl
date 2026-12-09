@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import ast as pyast
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import TypeVar
 
 from zlang.ast import nodes as ast
@@ -218,31 +218,36 @@ def reject_dependency_cycles(
     """Reject a deterministic dependency cycle without changing graph meaning."""
 
     visited: set[_Node] = set()
-    active: list[_Node] = []
+    active: dict[_Node, int] = {}
+    stack: list[tuple[_Node, Iterator[_Node]]] = []
 
-    def visit(node: _Node) -> None:
-        if node in active:
-            start = active.index(node)
-            cycle_nodes = (*active[start:], node)
-            label = (
-                description(cycle_nodes)
-                if callable(description)
-                else description
-            )
-            cycle = " -> ".join(render_node(item) for item in cycle_nodes)
-            raise SemanticError(
-                f"combinational {label} dependency cycle: {cycle}",
-                primary=origin(cycle_nodes) if origin is not None else None,
-            )
-        if node in visited or node not in graph:
-            return
-        active.append(node)
-        dependencies = graph[node]
-        for dependency in sorted(dependencies) if stable_sort else dependencies:
-            visit(dependency)
-        active.pop()
-        visited.add(node)
+    def enter(node: _Node) -> None:
+        edges = graph[node]
+        active[node] = len(stack)
+        stack.append((node, iter(sorted(edges) if stable_sort else edges)))
 
-    nodes = sorted(graph) if stable_sort else graph
-    for node in nodes:
-        visit(node)
+    for root in sorted(graph) if stable_sort else graph:
+        if root in visited:
+            continue
+        enter(root)
+        while stack:
+            node, edges = stack[-1]
+            try:
+                target = next(edges)
+            except StopIteration:
+                stack.pop()
+                del active[node]
+                visited.add(node)
+                continue
+            if target in active:
+                cycle_nodes = (
+                    *(item for item, _ in stack[active[target]:]), target,
+                )
+                label = description(cycle_nodes) if callable(description) else description
+                cycle = " -> ".join(render_node(item) for item in cycle_nodes)
+                raise SemanticError(
+                    f"combinational {label} dependency cycle: {cycle}",
+                    primary=origin(cycle_nodes) if origin is not None else None,
+                )
+            if target not in visited and target in graph:
+                enter(target)

@@ -133,6 +133,19 @@ byte strobes, exactly-once accepted commands, response backpressure, explicit
 pin directions and clock/reset contracts. Do not infer CDC, vendor-driver
 compatibility or qualification from a module name.
 
+Prefer the concise forms in the [quick reference](docs/language-quick-reference.md#keep-the-source-concise)
+when the same typed hardware is clearer: grouped same-type declarations, inline
+single drivers, `out reg`, named child bindings and field-preserving `with`.
+Preserve observable names, explicit conversions and every reset/hold/transfer
+boundary. Compare compiled products and replay behavior after changing a state
+or storage spelling.
+
+For address decoding, initialized ROM and byte-write SRAM, start with the
+[small SoC kit](docs/stdlib-soc.md) and the [board demo](examples/soc/README.md).
+Keep one RegBus request outstanding and hold the routing decision until the
+response retires. Use the exact board revision and pinned toolchain manifest.
+The live BRS console requires 1 ms between transmitted bytes.
+
 For buffered broadcast/join, framed CRC-32 and parallel fixed-point FIR, use
 the source-authored components in [the stream/DSP guide](docs/stdlib-stream-dsp.md).
 For ROM/interpolated NCO, rotation-only CORDIC, modular CIC, polyphase/halfband
@@ -169,6 +182,13 @@ failure status rather than treating arbitrary decoded data as trustworthy.
 Use the runnable examples in these guides. Source availability is not evidence
 that an installed wheel/VSIX or a checked-in PDF has been refreshed, nor that
 a specialization has executed formal qualification.
+
+For project delivery, use the [project export guide](docs/project-export.md).
+`zlang export --format tiny-tapeout` prepares the wrapper and can run a pinned
+Yosys topology check. Use its receipt to distinguish preparation from
+synthesis checking. The compiler checks combinational feedback through ZLang
+hierarchy and storage boundaries. Check opaque HDL under its separate
+physical and executable model contracts.
 
 ## Evidence before claims
 

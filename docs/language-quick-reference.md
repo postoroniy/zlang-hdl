@@ -60,6 +60,10 @@ for prerequisites and exact workflow boundaries.
 - `pipeline(N) { expression }` is exact N-cycle hardware, not an optimization
   request. Protocol `transform pipeline(auto, ...)` is a separate bounded
   ready/valid construct and remains supported.
+- ZLang combinational feedback must be rejected before RTL emission. Check
+  feedback through child ports, ready/valid, and latency-zero storage reads.
+  Use an explicit register or a registered storage read when the design calls
+  for a cycle boundary.
 - Unsupported combinations fail with a diagnostic. Generated signal names are
   not a source-language interface.
 
@@ -148,6 +152,35 @@ An omitted owner is accepted only when exactly one domain can be inferred.
 Dynamic provenance follows through local expressions; an explicit
 `sync_level`, `pulse_toggle`, `handshake`, or `async_fifo(N)` is the only way
 to cross domains.
+
+## Keep the source concise
+
+Group declarations that have the same direction and exact type. Inline a
+combinational output assignment when the output has one continuous driver.
+Use an output register when the output itself owns the state.
+
+```zlang
+module ShortCounter {
+    clock clk reset rst
+    in clear, enable : bit
+    out reg count : u8 = 0
+
+    when clear { count <- 0 }
+    else when enable { count <- truncate(count + 1) }
+}
+```
+
+The register holds while both inputs are low. The addition produces a ninth
+bit, so `truncate` uses the destination type to keep the low eight bits.
+Keep separate, named state when another example, waveform or debugger refers
+to that name.
+
+Use named child bindings such as `window : SocRegRegion32<0x1000,16> {reset_active}`
+where `reset_active` is already in scope with the exact required type. Use
+`request with {addr=local_addr}` to copy a record and replace only its address.
+Use braces around the whole compile-time `generate`, `map` or indexed `sum`
+body when it contains several operators. See the [SoC example](stdlib-soc.md)
+for these forms in a working design.
 
 ## Types, literals, and exact conversions
 

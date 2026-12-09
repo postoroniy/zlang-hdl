@@ -21,6 +21,8 @@ def main(argv=None) -> int:
     parser.add_argument('--architecture')
     parser.add_argument('--architecture-mode', choices=('generic','preferred','required'))
     parser.add_argument('--target-evidence-policy', choices=('estimate_only','measured_preferred','measured_required'))
+    parser.add_argument('--adapt-reset', action='store_true',
+                        help='connect a synchronous active-high core reset to the active-low board pin')
     parser.add_argument('--self-test-wrapper', action='store_true', help='explicit stimulus/checksum board fixture; resources/timing include the fixture')
     args = parser.parse_args(argv)
     pins = {}
@@ -29,7 +31,7 @@ def main(argv=None) -> int:
             parser.error('--pin requires unique MEMBER=BOARD_NET entries')
         key, value = item.split('=')
         pins[key] = value
-    if args.flow == 'gowin-eda-project' and any((args.architecture, args.architecture_mode, args.target_evidence_policy, args.self_test_wrapper)):
+    if args.flow == 'gowin-eda-project' and any((args.architecture, args.architecture_mode, args.target_evidence_policy, args.self_test_wrapper, args.adapt_reset)):
         parser.error('architecture options currently require the qualified OSS flow')
     if args.flow == 'gowin-eda-project':
         from zlang.fpga_gowin import export_project
@@ -48,7 +50,7 @@ def main(argv=None) -> int:
                              top=args.top, assignments=pins or None, seed=args.seed,
                              architecture=args.architecture, architecture_mode=args.architecture_mode,
                              target_evidence_policy=args.target_evidence_policy,
-                             self_test_wrapper=args.self_test_wrapper)
+                             self_test_wrapper=args.self_test_wrapper, adapt_reset=args.adapt_reset)
     except Exception as error:
         parser.exit(1, f'FPGA build failed: {type(error).__name__}: {error}\n')
     print(f'Packed {receipt["bitstream"]}; hardware UNKNOWN; receipt: {args.output / "receipt.json"}')

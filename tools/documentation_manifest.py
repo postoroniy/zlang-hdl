@@ -57,13 +57,42 @@ def _path(root: Path, value: object, *, suffix: str) -> Path:
     return relative
 
 
-def load_manuals(root: Path, *, require_sources: bool = True) -> tuple[Manual, ...]:
+def _manifest_data(root: Path) -> dict:
     try:
         data = tomllib.loads((root / MANIFEST).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise DocumentationError(f"cannot load {MANIFEST}: {exc}") from exc
-    if set(data) != {"schema", "manuals"} or type(data["schema"]) is not int or data["schema"] != 1:
+    if (
+        set(data) - {"schema", "manuals", "checkout_source_roots"}
+        or type(data.get("schema")) is not int or data["schema"] != 1
+        or "manuals" not in data
+    ):
         raise DocumentationError("manual manifest schema must be 1")
+    return data
+
+
+def _checkout_source_roots(data: dict) -> tuple[PurePosixPath, ...]:
+    roots = data.get("checkout_source_roots", [])
+    if not isinstance(roots, list) or any(
+        not isinstance(value, str)
+        or not value.startswith(("examples/", "stdlib/"))
+        or len(PurePosixPath(value).parts) != 2
+        or PurePosixPath(value).as_posix() != value
+        or any(part.startswith(".") for part in PurePosixPath(value).parts)
+        or "\\" in value
+        for value in roots
+    ) or len(roots) != len(set(roots)):
+        raise DocumentationError("invalid checkout manual source roots")
+    return tuple(map(PurePosixPath, roots))
+
+
+def checkout_source_roots(root: Path) -> tuple[PurePosixPath, ...]:
+    return _checkout_source_roots(_manifest_data(root))
+
+
+def load_manuals(root: Path, *, require_sources: bool = True) -> tuple[Manual, ...]:
+    data = _manifest_data(root)
+    _checkout_source_roots(data)
     records = data["manuals"]
     if not isinstance(records, list) or len(records) != 3:
         raise DocumentationError("manual manifest must contain exactly three books")

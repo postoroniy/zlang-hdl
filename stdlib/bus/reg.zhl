@@ -24,9 +24,9 @@ module RegisteredCSRTarget<AW=32,DW=32> {
     interface regbus : RegBus<AW,DW>.responder
 
     out csr_addr : uint<AW>
-    out csr_write : bit
+    out csr_write : bit = access & pending_write & full_write
     out csr_wdata : uint<DW>
-    out csr_read : bit
+    out csr_read : bit = access & ~pending_write
     in csr_rdata : uint<DW>
     in csr_ready : bit
 
@@ -59,9 +59,7 @@ module RegisteredCSRTarget<AW=32,DW=32> {
     response_error <- mux(access, access_error, response_error)
 
     csr_addr = pending_addr
-    csr_write = access & pending_write & full_write
     csr_wdata = pending_wdata
-    csr_read = access & ~pending_write
 
     regbus.request.ready = ~pending
     regbus.response.valid = pending
@@ -93,10 +91,7 @@ module RegBusCSRBank {
 
 module RegBusCSRTarget<AW=32,DW=32> {
     interface regbus : RegBus<AW,DW>.responder
-    out done : bit
-    out rw_value : bit
-    out w1c_value : bit
-    out pulse : bit
+    out done, rw_value, w1c_value, pulse : bit
 
     reg response_pending : bit = 0
     reg response_addr : uint<AW> = 0

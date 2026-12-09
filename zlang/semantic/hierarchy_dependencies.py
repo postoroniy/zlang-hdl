@@ -11,7 +11,9 @@ from zlang.ir import storage as ir_storage
 from zlang.ir.interfaces import ReadyValidSignal, ready_valid_field_name, request_response_field_name
 from zlang.ir.traversal import expression_children
 from zlang.ir.static_projection import StaticView, project_static_bits, static_parts, static_view
-from zlang.ir.types import UIntType
+from zlang.ir.elastic import ElasticPipelineRegion
+from zlang.ir.temporal_admission import TemporalAdmissionPolicy
+from zlang.ir.types import BitType, UIntType
 from zlang.source import SourceOrigin
 from .errors import SemanticError
 
@@ -46,6 +48,29 @@ def _project_dependency(
         return expression
     msb, lsb = bits
     return project_static_bits(StaticView(expression, msb, lsb), locals_, UIntType(msb - lsb + 1))
+
+
+def elastic_ready_drivers(
+    regions: tuple[ElasticPipelineRegion, ...],
+) -> dict[str, tuple[ir_expr.Expression, ...]]:
+    """Expose live backpressure from the typed elastic admission contract."""
+    ready = ReadyValidSignal.READY
+    drivers = {}
+    for region in regions:
+        temporal = region.temporal_graph
+        if (
+            temporal is not None
+            and temporal.admission_policy is TemporalAdmissionPolicy.BLOCK_UNTIL_IDLE
+        ):
+            continue
+        # Both global stall and retire/reload can accept a beat on the edge
+        # that retires the output. Payload and valid still come from state.
+        drivers[ready_valid_field_name(region.source_endpoint, ready)] = (
+            ir_expr.ReadyValidRef(
+                region.destination_endpoint, ready, BitType(), origin=region.source_origin,
+            ),
+        )
+    return drivers
 
 
 def references(

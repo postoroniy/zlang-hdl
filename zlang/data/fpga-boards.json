@@ -17,14 +17,26 @@
         },
         "led": {
           "direction": "output",
-          "io_standard": "LVCMOS33",
+          "io_standard": "LVCMOS18",
           "pad": "16",
           "pull_up": false
         },
         "rst_n": {
           "direction": "input",
-          "io_standard": "LVCMOS33",
+          "io_standard": "LVCMOS18",
           "pad": "3",
+          "pull_up": true
+        },
+        "uart_rx": {
+          "direction": "input",
+          "io_standard": "LVCMOS33",
+          "pad": "18",
+          "pull_up": true
+        },
+        "uart_tx": {
+          "direction": "output",
+          "io_standard": "LVCMOS33",
+          "pad": "17",
           "pull_up": true
         }
       },
@@ -33,14 +45,15 @@
       "reset_mode": "synchronous",
       "reset_polarity": "active_low",
       "revision": "1.0",
+      "synchronize_reset_release": true,
       "sources": [
         {
-          "facts": "C7/I6 part, 27 MHz clock pin52, button3, LED16, LVCMOS33",
+          "facts": "C7/I6 part, 27 MHz clock pin52, button S2 on pin3, active-low LED16, UART TX17/RX18",
           "revision": "a1663a75fcf81a8c876d3191abbd4cc0370a57cb",
           "url": "https://github.com/BrisbaneSilicon/BRS-100-GW1NR9/tree/a1663a75fcf81a8c876d3191abbd4cc0370a57cb"
         },
         {
-          "facts": "revision1.0, 2025-07-01, 3.3V IO",
+          "facts": "Rev. 1.0, 2025-07-01. S2 and LED16 use the 1.8 V bank. Clock and UART use 3.3 V.",
           "sha256": "f9c34e45c4cdc63480dc5f759984027ad38ec18f877acaf7d9cf2475bbe5de49",
           "url": "https://brisbanesilicon.com.au/docs/BRS-100-GW1NR9_Schematic.pdf"
         }
@@ -173,9 +186,9 @@
         },
         "rst_n": {
           "direction": "input",
-          "io_standard": "LVCMOS33",
+          "io_standard": "SSTL135_I",
           "pad": "J17",
-          "pull_up": true
+          "pull_up": false
         }
       },
       "programming": "External JTAG cable, volatile SRAM only; USB DFU requires installed board-specific bootloader and image layout (not implemented by this flow)",
@@ -185,7 +198,7 @@
       "revision": "0.2",
       "sources": [
         {
-          "facts": "fileFPGA.sch, separately verified r0.2 pin map: clk A9/48MHz, button J17, red LED K4, 3.3V; FPGA PN LFE5U-25F-8MG285C",
+          "facts": "fileFPGA.sch, separately verified r0.2 pin map: clk A9/48MHz, red LED K4; USER_BUTTON J17 has an external 1.35 V pull-up (fileIO.sch); FPGA PN LFE5U-25F-8MG285C",
           "revision": "c511d569fe2af39467041f888bc231020f40c6ac",
           "url": "https://github.com/orangecrab-fpga/orangecrab-hardware/tree/c511d569fe2af39467041f888bc231020f40c6ac/hardware/orangecrab_r0.2"
         },
@@ -196,6 +209,7 @@
         }
       ],
       "speed": 8,
+      "synchronize_reset_release": true,
       "target": "lfe5u_25f_8mg285c"
     },
     "orangecrab-r0.2.1-25f": {

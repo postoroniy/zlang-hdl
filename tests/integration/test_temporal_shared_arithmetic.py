@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from zlang import sim
 from zlang.backend.systemverilog import (
     emit_artifact,
     emit_artifact_with_source_map,
@@ -18,7 +19,7 @@ from zlang.backend.systemverilog import (
     emit_formal_artifact,
 )
 from zlang.backend.systemverilog.expression import render_expression
-from zlang.compiler import compile_source
+from zlang.compiler import compile_file, compile_source
 from zlang.compilation_session import CompilationSession
 from zlang.formal import build_recursive_formal_design
 from zlang.formal_exploration import FormalPolicy
@@ -31,6 +32,7 @@ from zlang.formal_temporal_stream import (
 from zlang.ir.formal import FormalResult, FormalStatus, ProofMode
 from zlang.native_simulation import simulate_cycles
 from zlang.semantic import SemanticError
+from zlang.simulation_compare import compare_program
 from tests.simulation.differential import run_differential
 from zlang.shared_arithmetic import allocate_temporal_registers
 from zlang.ir.temporal_admission import (
@@ -785,11 +787,95 @@ def test_capacity_one_transaction_stream_miter_bounded_passes(tmp_path: Path) ->
 
 
 def test_temporal_admission_cycle_through_hierarchy_is_rejected() -> None:
-    with pytest.raises(
-        SemanticError,
-        match="combinational ready/valid dependency cycle through temporal admission",
+    nested = TEMPORAL_READY_LOOP.replace(
+        "module TemporalReadyLoop {",
+        """module Relay {
+    in a:rv<u33> out b:rv<PairInput>
+    child:TemporalAdapter a -> child.in_word child.out_pair -> b
+}
+module TemporalReadyLoop {""",
+    ).replace("adapter : TemporalAdapter", "adapter : Relay").replace(
+        "adapter.in_word", "adapter.a",
+    ).replace("adapter.out_pair", "adapter.b")
+    for source, upstream, downstream in (
+        (TEMPORAL_READY_LOOP, "in_word", "out_pair"),
+        (TEMPORAL_READY_LOOP.replace(
+            "in_word.ready = out_pair.ready",
+            "waiting:bit = out_pair.ready\n    in_word.ready = waiting",
+        ), "in_word", "out_pair"),
+        (nested, "a", "b"),
+        (TEMPORAL_READY_LOOP.replace("ii <= 4", "ii <= 1").replace(
+            "dsp <= 1", "dsp <= 2",
+        ), "in_word", "out_pair"),
     ):
-        compile_source(TEMPORAL_READY_LOOP, top="TemporalReadyLoop")
+        reversed_source = source.replace(
+            "    inst temporal : TemporalLeaf\n    inst adapter",
+            "    inst adapter",
+        ).replace(
+            "    connect temporal.output",
+            "    inst temporal : TemporalLeaf\n    connect temporal.output",
+        )
+        expected = (
+            f"adapter.{upstream}.ready -> adapter.{downstream}.ready -> "
+            f"temporal.input.ready -> temporal.output.ready -> adapter.{upstream}.ready"
+        )
+        for ordering in (source, reversed_source):
+            with pytest.raises(SemanticError, match="combinational child dependency cycle") as caught:
+                compile_source(ordering, top="TemporalReadyLoop")
+            assert expected in str(caught.value)
+            assert caught.value.primary is not None
+
+
+def test_temporal_ready_feedback_uses_the_ram_read_latency(tmp_path: Path) -> None:
+    kernel = TEMPORAL_READY_LOOP.split("module TemporalAdapter", 1)[0]
+    source = kernel + """
+module TemporalRam {
+    clock clk reset rst in i:rv<PairInput> in wr:bit out q:bit
+    temporal:TemporalLeaf
+    i -> temporal.input
+    memory m:mem<bit,2> {read_port r write_port w read_latency 0 collision write_first}
+    m.r.address=0 m.w.address=0 m.w.enable=wr m.w.data=~i.ready
+    temporal.output.ready=m.r.read_data
+    q=i.ready
+}
+"""
+    path = tmp_path / "design.zhl"
+    path.write_text(source)
+    with pytest.raises(SemanticError, match="combinational storage dependency cycle") as caught:
+        sim.compile(path, top="TemporalRam")
+    assert (
+        "temporal.input.ready -> temporal.output.ready -> m.r.read_data -> temporal.input.ready"
+        in str(caught.value)
+    )
+    assert caught.value.primary is not None
+    assert caught.value.primary.source_unit == path.name
+
+    path.write_text(source.replace("read_latency 0", "read_latency 1"))
+    program = sim.compile(path, top="TemporalRam")
+    events = [
+        {"reset": {"rst": index == 0}, "set": {
+            "wr": int(index > 0), "i": {
+                "valid": int(index == 1), "payload": {"a": 2, "b": 3, "c": 4, "d": 5},
+            },
+        }, "edges": ["clk"]}
+        for index in range(9)
+    ]
+    # Ready is low during reset and until the result can retire. The
+    # registered read returns the write-first value on the edge only.
+    expected = tuple({"i_ready": ready, "q": ready} for ready in (0, 0, 0, 0, 1, 1, 1, 1, 1))
+    for engine in ("iverilog", "verilator"):
+        result = compare_program(
+            program, events, simulator=engine, artifact_directory=tmp_path / engine,
+            build_timeout=30, timeout=30,
+        )
+        assert result.native_trace == result.rtl_trace == expected
+    (tmp_path / "dut.sv").write_text(emit_artifact(compile_file(path, top="TemporalRam").ir).text)
+    completed = subprocess.run(
+        ("yosys", "-Q", "-T", "-p",
+         "read_verilog -sv dut.sv; hierarchy -check -top TemporalRam; proc; flatten; scc -expect 0"),
+        cwd=tmp_path, capture_output=True, text=True, timeout=30,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
 def test_direct_sv_is_deterministic_and_contains_no_ready_valid_loop(tmp_path: Path) -> None:

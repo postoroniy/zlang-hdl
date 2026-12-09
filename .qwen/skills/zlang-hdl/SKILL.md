@@ -77,6 +77,9 @@ Read only the reference relevant to the task:
   [references/types-and-interfaces.md](references/types-and-interfaces.md).
 - Source authoring, state, storage, hierarchy, protocols, numeric rules, and
   production commands: [references/language-and-rtl.md](references/language-and-rtl.md).
+- SoC address regions, byte-write RAM, initialized ROM, RV32I and BRS UART:
+  [SoC component contracts](../../../docs/stdlib-soc.md) and
+  [FPGA demo](../../../examples/soc/README.md).
 - `implement`, exact pipelines, egglog, target/resource planning, and formal:
   [references/optimization-and-formal.md](references/optimization-and-formal.md).
 - Formal commands, result meanings, and the transfer from typed ZLang through

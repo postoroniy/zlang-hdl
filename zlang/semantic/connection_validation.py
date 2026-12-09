@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 
 from zlang.ir import expressions as ir_expr
 from zlang.ir import module as ir_module
 from zlang.ir import interfaces as ir_interfaces
+from zlang.ir.static_projection import StaticView, static_parts, static_view
 from zlang.ir.traversal import expression_children
 from zlang.ir.types import BitType
 from zlang.source import SourceOrigin
@@ -230,30 +232,55 @@ class OutputConnectivityValidator:
             )
         return tuple((interface, channel, signal) for channel, signal in fields)
 
+_ProtocolField = tuple[str, ir_interfaces.RequestResponseChannel | None, ir_interfaces.InterfaceSignal]
+_ProtocolRead = tuple[_ProtocolField, tuple[int, ...]]
+
+
 class ProtocolDependencyValidator:
     """Reject current-cycle cycles between driven protocol fields."""
 
     def validate(
         self,
         assignments: tuple[ir_module.Assignment, ...],
+        locals_: Iterable[ir_module.LocalValue] = (),
     ) -> None:
-        driven = {
+        driven: dict[_ProtocolField, ir_module.Assignment] = {
             (assignment.target.name, assignment.channel, assignment.signal): assignment
             for assignment in assignments
             if assignment.signal is not None
         }
-        dependencies = {
-            target: self._dependencies(assignment.expression) & driven.keys()
-            for target, assignment in driven.items()
-        }
-        def describe_interface_cycle(
-            cycle: tuple[
-                tuple[str, ir_interfaces.RequestResponseChannel | None, ir_interfaces.InterfaceSignal], ...
-            ],
-        ) -> str:
+        local_values = {local.name: local.expression for local in locals_}
+
+        def render_read(read: _ProtocolRead) -> str:
+            (name, channel, signal), bits = read
+            qualified = f"{name}.{channel.value}" if channel is not None else name
+            view = f"[{bits[0]}:{bits[1]}]" if bits else ""
+            return f"{qualified}.{signal.value}{view}"
+
+        # A demanded part of a protocol payload may have fewer dependencies
+        # than the whole field. Discover that range only if some driver reads it.
+        pending: dict[_ProtocolRead, None] = dict.fromkeys(
+            (target, ()) for target in driven
+        )
+        dependencies: dict[_ProtocolRead, tuple[_ProtocolRead, ...]] = {}
+        while pending:
+            read = next(iter(pending))
+            del pending[read]
+            field, bits = read
+            value = driven[field].expression
+            reads = tuple(sorted(
+                (item for item in self._dependencies(value, bits, local_values) if item[0] in driven),
+                key=render_read,
+            ))
+            dependencies[read] = reads
+            for item in reads:
+                if item not in dependencies:
+                    pending[item] = None
+
+        def describe_interface_cycle(cycle: tuple[_ProtocolRead, ...]) -> str:
             protocols = {
                 "request_response" if channel is not None else type(signal)
-                for _, channel, signal in cycle
+                for (_, channel, signal), _ in cycle
             }
             if protocols == {ir_interfaces.ReadyValidSignal}:
                 return "ready/valid"
@@ -265,28 +292,44 @@ class ProtocolDependencyValidator:
 
         reject_dependency_cycles(
             dependencies,
-            render_node=lambda target: (
-                f"{target[0]}.{target[1].value}.{target[2].value}"
-                if target[1] is not None
-                else f"{target[0]}.{target[2].value}"
-            ),
+            render_node=render_read,
             description=describe_interface_cycle,
             stable_sort=False,
-            origin=lambda cycle: driven[cycle[-2]].expression.origin,
+            origin=lambda cycle: driven[cycle[-2][0]].expression.origin,
         )
 
     def _dependencies(
         self,
         expression: ir_expr.Expression,
-    ) -> set[
-        tuple[str, ir_interfaces.RequestResponseChannel | None, ir_interfaces.InterfaceSignal]
-    ]:
-        dependencies: set[
-            tuple[str, ir_interfaces.RequestResponseChannel | None, ir_interfaces.InterfaceSignal]
-        ] = set()
-        stack = [expression]
+        bits: tuple[int, ...],
+        locals_: dict[str, ir_expr.Expression],
+    ) -> set[_ProtocolRead]:
+        dependencies: set[_ProtocolRead] = set()
+        stack = [(expression, bits)]
+        seen: dict[tuple[int, tuple[int, ...]], ir_expr.Expression] = {}
         while stack:
-            current = stack.pop()
+            current, bits = stack.pop()
+            key = (id(current), bits)
+            if key in seen:
+                continue
+            seen[key] = current
+            if isinstance(current, (ir_expr.Delay, ir_expr.Pipeline, ir_expr.RegisterRef)):
+                continue
+            selected = (
+                StaticView(current, *bits) if bits else static_view(current)
+            )
+            if selected is not None:
+                parts = tuple(static_parts(selected, locals_))
+                # Stop at bit-mixing operators and protocol references.
+                if len(parts) != 1 or parts[0].expression is not current:
+                    stack.extend(
+                        (value, () if lsb == 0 and msb == value.type.width - 1 else (msb, lsb))
+                        for value, msb, lsb in reversed(parts)
+                    )
+                    continue
+            if isinstance(current, ir_expr.InputRef) and current.name in locals_:
+                stack.append((locals_[current.name], bits))
+                continue
             if isinstance(current, ir_expr.ReadyValidRef):
                 signals = (
                     (ir_interfaces.ReadyValidSignal.VALID, ir_interfaces.ReadyValidSignal.READY)
@@ -294,7 +337,7 @@ class ProtocolDependencyValidator:
                     else (current.signal,)
                 )
                 dependencies.update(
-                    (current.interface, None, signal) for signal in signals
+                    ((current.interface, None, signal), bits) for signal in signals
                 )
                 continue
             if isinstance(current, ir_expr.CreditRef):
@@ -303,7 +346,7 @@ class ProtocolDependencyValidator:
                     if current.signal is ir_interfaces.CreditSignal.TRANSFER
                     else current.signal
                 )
-                dependencies.add((current.interface, None, signal))
+                dependencies.add(((current.interface, None, signal), bits))
                 continue
             if isinstance(current, ir_expr.PacketRef):
                 signals = (
@@ -312,7 +355,7 @@ class ProtocolDependencyValidator:
                     else (current.signal,)
                 )
                 dependencies.update(
-                    (current.interface, None, signal) for signal in signals
+                    ((current.interface, None, signal), bits) for signal in signals
                 )
                 continue
             if isinstance(current, ir_expr.VirtualChannelCreditRef):
@@ -321,7 +364,7 @@ class ProtocolDependencyValidator:
                     if current.signal is ir_interfaces.VirtualChannelCreditSignal.TRANSFER
                     else current.signal
                 )
-                dependencies.add((current.interface, None, signal))
+                dependencies.add(((current.interface, None, signal), bits))
                 continue
             if isinstance(current, ir_expr.RequestResponseRef):
                 signals = (
@@ -330,8 +373,7 @@ class ProtocolDependencyValidator:
                     else (current.signal,)
                 )
                 dependencies.update(
-                    (current.interface, current.channel, signal)
-                    for signal in signals
+                    ((current.interface, current.channel, signal), bits) for signal in signals
                 )
                 continue
 
@@ -346,7 +388,7 @@ class ProtocolDependencyValidator:
                 children = (current.collection,)
             else:
                 children = expression_children(current)
-            stack.extend(reversed(children))
+            stack.extend((child, ()) for child in reversed(children))
         return dependencies
 
 

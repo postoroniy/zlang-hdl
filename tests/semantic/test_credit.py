@@ -100,15 +100,16 @@ class CreditSemanticTests(unittest.TestCase):
             )
 
     def test_credit_dependency_cycle_is_rejected(self) -> None:
-        with self.assertRaisesRegex(
-            SemanticError, "combinational credit dependency cycle"
-        ):
-            analyze(
-                parse(
-                    "module Bad { clock c reset r out tx:credit<u8,2> "
-                    "tx.payload=0 tx.send=tx.transfer }"
+        for driver in ("tx.send=tx.transfer", "gate:bit=~tx.send tx.send=gate"):
+            with self.subTest(driver=driver), self.assertRaisesRegex(
+                SemanticError, "combinational credit dependency cycle"
+            ):
+                analyze(
+                    parse(
+                        "module Bad { clock c reset r out tx:credit<u8,2> "
+                        f"tx.payload=0 {driver} }}"
+                    )
                 )
-            )
 
 
 if __name__ == "__main__":

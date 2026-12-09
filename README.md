@@ -81,6 +81,16 @@ and RuleAction through F9 → Continue → source highlight → Add to Waveform.
 The [installation chapter](docs/installing-toolchain.md) covers wheel installs,
 external EDA tools, editor refresh and bootstrap troubleshooting.
 
+## Build a small FPGA SoC
+
+The current source includes a [RegBus SoC and RV32I demo](examples/soc/README.md)
+for BrisbaneSilicon BRS-100-GW1NR9 and EPM11, and for OrangeCrab r0.2 with a
+Lattice ECP5-25F. The kit connects an initialized ROM, byte-write SRAM, GPIO
+and a timer in ZLang. Use the BRS UART console to read firmware status and
+inspect SRAM with 1 ms between transmitted bytes. See the
+[SoC component contracts](docs/stdlib-soc.md) and
+[FPGA build requirements](docs/fpga-builds.md).
+
 ## Validation and contribution
 
 <a id="projects-and-lock-files"></a>

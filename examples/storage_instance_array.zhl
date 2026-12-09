@@ -4,15 +4,13 @@ module FifoLane {
     reset rst
 
     in data : u8
-    in push : bit
-    in pop  : bit
-    out front : u8
+    in push, pop : bit
+    out front : u8 = queue.front
 
     fifo queue : fifo<u8,2>
     queue.data = data
     queue.push = push
     queue.pop = pop
-    front = queue.front
 }
 
 module FifoLaneArray {
@@ -20,9 +18,8 @@ module FifoLaneArray {
     reset rst
 
     in data  : vec<2,u8>
-    in push  : vec<2,bit>
-    in pop   : vec<2,bit>
-    out front : vec<2,u8>
+    in push, pop : vec<2,bit>
+    out front : vec<2,u8> = generate(i in 0..2) lane[i].front
 
     lane[2] : FifoLane
 
@@ -32,7 +29,6 @@ module FifoLaneArray {
         lane[i].pop = pop[i]
     }
 
-    front = generate(i in 0..2) lane[i].front
 }
 
 // The same structural array lowering reuses the existing closed synchronous
@@ -45,7 +41,7 @@ module MemoryLane {
     in write_enable  : bit
     in write_address : u1
     in write_data    : u8
-    out read_data    : u8
+    out read_data    : u8 = table.read_data
 
     memory table : mem<u8,2> {
         read_latency 1
@@ -55,7 +51,6 @@ module MemoryLane {
     table.write_enable = write_enable
     table.write_address = write_address
     table.write_data = write_data
-    read_data = table.read_data
 }
 
 module MemoryLaneArray {
@@ -66,7 +61,7 @@ module MemoryLaneArray {
     in write_enable  : vec<2,bit>
     in write_address : vec<2,u1>
     in write_data    : vec<2,u8>
-    out read_data    : vec<2,u8>
+    out read_data    : vec<2,u8> = generate(i in 0..2) lane[i].read_data
 
     lane[2] : MemoryLane
     generate(i in 0..2) {
@@ -75,7 +70,6 @@ module MemoryLaneArray {
         lane[i].write_address = write_address[i]
         lane[i].write_data = write_data[i]
     }
-    read_data = generate(i in 0..2) lane[i].read_data
 }
 
 // Immutable contents are shared by specialization; the registered read state
@@ -84,25 +78,23 @@ module RomLane {
     clock clk
     reset rst
     in address : u1
-    out data : u8
+    out data : u8 = table.read_data
 
     rom table : rom<u8,2> {
         read_latency 1
         init generate(i in 0..2) extend<8>(i + 10)
     }
     table.read_address = address
-    data = table.read_data
 }
 
 module RomLaneArray {
     clock clk
     reset rst
     in address : vec<2,u1>
-    out data : vec<2,u8>
+    out data : vec<2,u8> = generate(i in 0..2) lane[i].data
 
     lane[2] : RomLane
     generate(i in 0..2) {
         lane[i].address = address[i]
     }
-    data = generate(i in 0..2) lane[i].data
 }

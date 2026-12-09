@@ -1,0 +1,34 @@
+import std.soc.regbus
+import std.soc.memory
+import std.peripheral.gpio
+import std.peripheral.timer
+
+// A different master or ROM image can use this exact topology.
+module SocDemoFabric<ROM_BASE,ROM_SIZE,ROM_WORDS,SRAM_BASE,SRAM_SIZE,SRAM_WORDS,
+    GPIO_BASE,GPIO_SIZE,TIMER_BASE,TIMER_SIZE,producer:fn()->vec<ROM_WORDS,u32>> {
+    clock clk reset rst
+    in reset_active : bit
+    interface bus : RegBus<32,32>.responder
+    out gpio_out : bits<8> = gpio.pins_out
+    out timer_tick : bit = timer.tick
+
+    rom_window : SocRegRegion32<ROM_BASE,ROM_SIZE> {reset_active}
+    sram_window : SocRegRegion32<SRAM_BASE,SRAM_SIZE> {reset_active}
+    gpio_window : SocRegRegion32<GPIO_BASE,GPIO_SIZE> {reset_active}
+    timer_window : SocRegRegion32<TIMER_BASE,TIMER_SIZE> {reset_active}
+    boot : SocRom32<WORDS=ROM_WORDS,producer=fn producer> {reset_active}
+    scratch : SocSram32<SRAM_WORDS> {reset_active}
+    gpio : Gpio8RegBus32 {reset_active pins_in=0x5a}
+    timer : PeriodicTimer32RegBus32<16> {reset_active}
+    miss : SocRegUnmapped32 {reset_active}
+
+    bus -> rom_window.upstream
+    rom_window.region -> boot.regbus
+    rom_window.next_region -> sram_window.upstream
+    sram_window.region -> scratch.regbus
+    sram_window.next_region -> gpio_window.upstream
+    gpio_window.region -> gpio.regbus
+    gpio_window.next_region -> timer_window.upstream
+    timer_window.region -> timer.regbus
+    timer_window.next_region -> miss.regbus
+}

@@ -68,9 +68,63 @@ def test_verified_board_ports_are_compiler_owned(product, board):
     assert [p['member'] for p in pins['pins']] == ['clk', 'led', 'rst_n']
     assert len({p['pad'] for p in pins['pins']}) == 3
     assert pins['board_identity'] == definition.identity
+    if board == 'brs-100-gw1nr9-r1.0':
+        assert {pin['member']: pin['io_standard'] for pin in pins['pins']} == {
+            'clk': 'LVCMOS33', 'led': 'LVCMOS18', 'rst_n': 'LVCMOS18',
+        }
+        assert 'IO_PORT "led" IO_TYPE=LVCMOS18;' in pins['pin_text']
+        assert 'IO_PORT "rst_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;' in pins['pin_text']
+    if board == 'orangecrab-r0.2-25f':
+        assert {pin['member']: pin['io_standard'] for pin in pins['pins']} == {
+            'clk': 'LVCMOS33', 'led': 'LVCMOS33', 'rst_n': 'SSTL135_I',
+        }
+        assert 'IOBUF PORT "rst_n" IO_TYPE=SSTL135_I;' in pins['pin_text']
     assert 'create_clock' in pins['clock_text']
     assert definition.record['hardware_status'] == 'UNKNOWN'
     assert definition.record['sources']
+
+
+def test_brs_s2_reset_asserts_between_edges_and_releases_after_two_clocks(tmp_path):
+    from zlang.fpga_reset_adapter import adapt_board_reset
+
+    result = compile_source(
+        'module ResetWitness { clock clk reset rst out reg led : bit = 0 led <- 1 }'
+    )
+    artifact = emit_target_artifact(result.ir, result.implementation_graph)
+    _, _, wrapper = adapt_board_reset(result.ir, artifact, load_board('brs-100-gw1nr9-r1.0').record)
+    _, _, epm = adapt_board_reset(result.ir, artifact, load_board('epm11-r1.0').record)
+    assert '.rst(~rst_n)' in epm
+    (tmp_path / 'dut.sv').write_text(artifact.text + '\n' + wrapper)
+    (tmp_path / 'bench.sv').write_text('''
+module bench;
+    reg clk = 0, rst_n = 1;
+    wire led;
+    ZlangBoardResetAdapter dut(.*);
+    task tick;
+        begin #5 clk = 1; #5 clk = 0; end
+    endtask
+    initial begin
+        for (int epoch = 0; epoch < 2; epoch++) begin
+            #1 rst_n = 0;
+            #1 if (dut.core.rst !== 1'b1) $fatal(1, "reset must assert without a clock");
+            tick();
+            if (led !== 1'b0) $fatal(1, "core reset");
+            #1 rst_n = 1;
+            #1 if (dut.core.rst !== 1'b1) $fatal(1, "release must wait for clocks");
+            tick();
+            if (dut.core.rst !== 1'b1 || led !== 1'b0) $fatal(1, "first edge");
+            tick();
+            if (dut.core.rst !== 1'b0 || led !== 1'b0) $fatal(1, "second edge");
+            tick();
+            if (led !== 1'b1) $fatal(1, "core must run after synchronized release");
+        end
+        $finish;
+    end
+endmodule
+''')
+    subprocess.run(['iverilog', '-g2012', '-s', 'bench', '-o', 'replay', 'dut.sv', 'bench.sv'],
+                   cwd=tmp_path, timeout=30, check=True, capture_output=True)
+    subprocess.run(['vvp', 'replay'], cwd=tmp_path, timeout=30, check=True, capture_output=True)
 
 
 @pytest.mark.parametrize('name', ['orangecrab', 'orangecrab-r0.1-25f', 'epm11', 'brs'])
@@ -217,6 +271,64 @@ def test_stage_timeout_retains_partial_stdout_stderr_and_receipt(tmp_path, monke
     assert data['hardware'] == 'UNKNOWN'
     assert (output / 'rtl-validation.stdout.log').read_text() == 'partial stdout'
     assert (output / 'rtl-validation.stderr.log').read_text() == 'partial stderr'
+
+
+@pytest.mark.parametrize('fault', ['missing', 'corrupt'])
+def test_initialized_rom_is_published_and_checked_before_synthesis(tmp_path, monkeypatch, fault):
+    import zlang.fpga_build as build
+    from zlang.backend.companions import CompanionArtifactError
+    from zlang.common.files import file_digest
+
+    source = tmp_path / 'rom.zhl'
+    source.write_text("""
+module BootImage {
+    clock clk
+    reset rst_n @clk { mode synchronous polarity active_low power_up unspecified }
+    out led : bit
+    reg address : u1 = 0
+    rom table : rom<u8,2> { read_latency 1 init [0x96, 0x3d] }
+    table.read_address = address
+    address <- ~address
+    led = table.read_data[0]
+}
+""")
+
+    class Tools:
+        identity = 'unit-only-toolchain'
+
+        def executable(self, name):
+            return Path('/non-executed-unit-fixture') / name
+
+        def environment(self, home):
+            return {}
+
+    output = tmp_path / 'build'
+    monkeypatch.setattr(build, 'load_toolchain', lambda _: Tools())
+
+    def lint(args, **kwargs):
+        assert Path(args[0]).name == 'verilator'
+        assert kwargs['cwd'] == output
+        images = list(output.glob('*.mem'))
+        assert len(images) == 1
+        image = images[0]
+        assert image.read_text() == '10010110\n00111101\n'
+        assert image.name in (output / 'dut.sv').read_text()
+        receipt = json.loads((output / 'receipt.json').read_text())
+        assert receipt['rom_companions'] == {image.name: file_digest(image)}
+        if fault == 'missing':
+            image.unlink()
+        else:
+            image.write_text('00000000\n00000000\n')
+        return subprocess.CompletedProcess(args, 0, '', '')
+
+    monkeypatch.setattr(build, 'run_bounded_process', lint)
+    with pytest.raises(CompanionArtifactError, match='manifest hash'):
+        build_fpga(source, board='brs-100-gw1nr9-r1.0',
+                   toolchain_manifest=tmp_path / 'unit', output=output)
+    receipt = json.loads((output / 'receipt.json').read_text())
+    assert receipt['state'] == 'failed'
+    assert 'bitstream' not in receipt
+    assert [stage['name'] for stage in receipt['stages']] == ['rtl-validation']
 
 
 @pytest.fixture

@@ -1,4 +1,5 @@
 schema = 1
+checkout_source_roots = ["examples/soc", "stdlib/soc"]
 
 [[manuals]]
 id = "language-reference"
@@ -37,6 +38,7 @@ sources = [
   "docs/stdlib-overview.md",
   "docs/standard-bus-library.md",
   "docs/stdlib-peripherals.md",
+  "docs/stdlib-soc.md",
   "docs/stdlib-stream-dsp.md",
   "docs/stdlib-reloadable-fir.md",
   "docs/stdlib-multirate-coding.md",

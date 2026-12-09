@@ -21,10 +21,6 @@ from . import expression_timing
 from . import verification as semantic_verification
 from .simulation_io import analyze_simulation_blocks, validate_simulation_feedback
 from .public_timing import analyze_public_module_timing
-from .temporal_ready_valid import (
-    TemporalReadyValidDependencyError,
-    reject_temporal_ready_valid_dependency_cycles,
-)
 
 
 _VERIFICATION_IDENTITIES = semantic_verification.VerificationIdentityFinalizer()
@@ -440,9 +436,5 @@ class SemanticModuleFinalizer:
             ir_hierarchy.validate_hierarchical_connections(result, cache=selected_hierarchy_cache)
             ir_hierarchy.validate_instance_port_bindings(result, cache=selected_hierarchy_cache)
         except ir_hierarchy.HierarchyError as error:
-            raise SemanticError(str(error)) from error
-        try:
-            reject_temporal_ready_valid_dependency_cycles(result)
-        except TemporalReadyValidDependencyError as error:
             raise SemanticError(str(error)) from error
         return result

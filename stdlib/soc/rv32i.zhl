@@ -1,0 +1,194 @@
+import std.bus.reg
+
+// A little-endian, single-issue RV32I core for the bare-metal example.
+// One ordered bus is shared by fetch and data accesses. Faults halt the
+// core and preserve the offending PC until reset.
+module SocRv32i {
+    clock clk reset rst
+    in reset_active : bit
+    in boot_address : u32
+    interface bus : RegBus<32,32>.requester
+    out trapped : bit = phase == 4
+    out reg cause : u4 = 0
+    out fault_pc : u32 = pc
+    out reg retired : bit = 0
+    out reg rd_written : bit = 0
+    out reg retired_pc : u32 = 0
+    out reg retired_instruction : u32 = 0
+    out reg rd_value : u32 = 0
+    out reg rd_index : u5 = 0
+
+    // 0 = fetch request, 1 = fetch response, 2 = execute/data request,
+    // 3 = data response, 4 = halted on fault, 5 = capture boot address.
+    reg phase : u3 = 5
+    reg pc : u32 = 0
+    reg instruction : bits<32> = 0
+    reg initialized : bits<32> = 0
+
+    opcode = instruction[6:0]
+    funct3 = bitcast<u3>(instruction[14:12])
+    funct7 = instruction[31:25]
+    rd = bitcast<u5>(instruction[11:7])
+    rs1 = bitcast<u5>(instruction[19:15])
+    rs2 = bitcast<u5>(instruction[24:20])
+    a = initialized[rs1] ? register_a.read_data : 0
+    b = initialized[rs2] ? register_b.read_data : 0
+    imm_i = bitcast<u32>(extend<32>(bitcast<s12>(instruction[31:20])))
+    imm_s = bitcast<u32>(extend<32>(bitcast<s12>(concat(instruction[31:25],instruction[11:7]))))
+    imm_b = bitcast<u32>(extend<32>(bitcast<s13>(
+        concat(instruction[31],instruction[7],instruction[30:25],instruction[11:8],bitcast<bits<1>>(0)))))
+    imm_j = bitcast<u32>(extend<32>(bitcast<s21>(
+        concat(instruction[31],instruction[19:12],instruction[20],instruction[30:21],bitcast<bits<1>>(0)))))
+    imm_u = bitcast<u32>(concat(instruction[31:12],zeros<12>))
+
+    lui = opcode == 0x37
+    auipc = opcode == 0x17
+    jal = opcode == 0x6f
+    jalr = opcode == 0x67
+    branch = opcode == 0x63
+    load = opcode == 0x03
+    store = opcode == 0x23
+    op_imm = opcode == 0x13
+    op_reg = opcode == 0x33
+    fence = (opcode == 0x0f) & (funct3 == 0)
+    ecall = instruction == 0x00000073
+    ebreak = instruction == 0x00100073
+
+    rhs = op_imm ? imm_i : b
+    shamt = truncate<5>(rhs)
+    signed_less = bitcast<s32>(a) < bitcast<s32>(rhs)
+    unsigned_less = a < rhs
+    alu_sub = op_reg & (funct7 == 0x20)
+    alu_arshift = funct7 == 0x20
+    alu : u32 = switch funct3 {
+        0 => alu_sub ? truncate<32>(a - rhs) : truncate<32>(a + rhs)
+        1 => a << shamt
+        2 => signed_less ? 1 : 0
+        3 => unsigned_less ? 1 : 0
+        4 => a ^ rhs
+        5 => alu_arshift ? bitcast<u32>(bitcast<s32>(a) >> shamt) : (a >> shamt)
+        6 => a | rhs
+        else => a & rhs
+    }
+    base_alu = funct7 == 0
+    legal_imm = op_imm & ((funct3 == 1) ? base_alu :
+                        ((funct3 == 5) ? (base_alu | alu_arshift) : 1))
+    legal_reg = op_reg & (base_alu | (alu_sub & ((funct3 == 0) | (funct3 == 5))))
+    legal_load = load & ((funct3 <= 2) | (funct3 == 4) | (funct3 == 5))
+    legal_store = store & (funct3 <= 2)
+    legal_branch = branch & ((funct3 <= 1) | (funct3 >= 4))
+    legal = lui | auipc | jal | (jalr & (funct3 == 0)) | legal_branch |
+            legal_load | legal_store | legal_imm | legal_reg | fence | ecall | ebreak
+
+    branch_taken : bit = switch funct3 {
+        0 => a == b
+        1 => a != b
+        4 => bitcast<s32>(a) < bitcast<s32>(b)
+        5 => bitcast<s32>(a) >= bitcast<s32>(b)
+        6 => a < b
+        else => a >= b
+    }
+    pc4 = truncate<32>(pc + 4)
+    control_transfer = jal | jalr | (branch & branch_taken)
+    target = jalr ? (truncate<32>(a + imm_i) & 0xfffffffe) :
+                    truncate<32>(pc + (jal ? imm_j : imm_b))
+    next_pc = control_transfer ? target : pc4
+    instruction_unaligned = control_transfer & (bitcast<bits<32>>(target)[1:0] != 0)
+
+    data_addr = truncate<32>(a + (store ? imm_s : imm_i))
+    byte_offset = truncate<2>(data_addr)
+    byte_shift : u5 = bitcast<u5>(concat(byte_offset,zeros<3>))
+    byte_access = (funct3 == 0) | (funct3 == 4)
+    half_access = (funct3 == 1) | (funct3 == 5)
+    unaligned = ~byte_access & (half_access ? byte_offset[0] : (byte_offset != 0))
+    byte_strobe : bits<4> = 1
+    half_strobe : bits<4> = 3
+    byte_mask : bits<4> = byte_access ? (byte_strobe << byte_offset) :
+                         (half_access ? (half_strobe << byte_offset) : 0xf)
+
+    execute = (phase == 2) & ~reset_active
+    bad_execute = ~legal | instruction_unaligned | ecall | ebreak |
+                  ((load | store) & unaligned)
+    data_request = execute & ~bad_execute & (load | store)
+    fetch_error = bus.response.transfer & (phase == 1) & bus.response.payload.error
+    data_error = bus.response.transfer & (phase == 3) & bus.response.payload.error
+    bad = fetch_error | data_error | (execute & bad_execute)
+
+    bus.request.valid = ~reset_active & ((phase == 0) | data_request)
+    write_cycle = data_request & store
+    bus.request.payload = RegRequest {
+        addr = (phase == 0) ? pc : (data_addr & 0xfffffffc)
+        write = write_cycle
+        wdata = write_cycle ? (b << byte_shift) : 0
+        wstrb = write_cycle ? byte_mask : 0
+    }
+    bus.response.ready = ~reset_active & ((phase == 1) | (phase == 3))
+
+    raw_load = bitcast<bits<32>>(bus.response.payload.rdata >> byte_shift)
+    load_result : u32 = switch funct3 {
+        0 => bitcast<u32>(extend<32>(bitcast<s8>(raw_load[7:0])))
+        1 => bitcast<u32>(extend<32>(bitcast<s16>(raw_load[15:0])))
+        2 => bus.response.payload.rdata
+        4 => bitcast<u32>(extend<32>(raw_load[7:0]))
+        else => bitcast<u32>(extend<32>(raw_load[15:0]))
+    }
+    value = load ? load_result : (lui ? imm_u : (auipc ? truncate<32>(pc + imm_u) :
+            ((jal | jalr) ? pc4 : alu)))
+    retire_now = (execute & ~bad_execute & ~load & ~store) |
+                 (bus.response.transfer & (phase == 3) & ~bus.response.payload.error)
+    write_rd = retire_now & (rd != 0) & (lui | auipc | jal | jalr | op_imm | op_reg | load)
+
+    when bus.response.transfer & (phase == 1) & ~fetch_error {
+        instruction <- bitcast<bits<32>>(bus.response.payload.rdata)
+    }
+    when (phase == 5) & ~reset_active {
+        pc <- boot_address
+        phase <- (bitcast<bits<32>>(boot_address)[1:0] == 0) ? 0 : 4
+    } else when bad {
+        phase <- 4
+        cause <- fetch_error ? 1 : (data_error ? (store ? 7 : 5) :
+            (~legal ? 2 : (instruction_unaligned ? 0 : (ebreak ? 3 :
+                (ecall ? 11 : (store ? 6 : 4))))))
+    } else when retire_now {
+        pc <- next_pc
+        phase <- 0
+    } else when bus.request.transfer {
+        phase <- (phase == 0) ? 1 : 3
+    } else when bus.response.transfer {
+        phase <- 2
+    }
+    // Two synchronous read copies share every write. The fetch-response
+    // edge captures both the instruction and its source operands. Reset
+    // clears the valid mask instead of clearing the physical memory cells.
+    memory register_a : mem<u32,32> {
+        read_latency 1
+        collision read_first
+        reset { contents preserve read_data clear }
+    }
+    memory register_b : mem<u32,32> {
+        read_latency 1
+        collision read_first
+        reset { contents preserve read_data clear }
+    }
+    incoming = bitcast<bits<32>>(bus.response.payload.rdata)
+    fetch_capture = bus.response.transfer & (phase == 1)
+    register_a.read_address = fetch_capture ? bitcast<u5>(incoming[19:15]) : rs1
+    register_b.read_address = fetch_capture ? bitcast<u5>(incoming[24:20]) : rs2
+    register_a.write_enable = write_rd
+    register_b.write_enable = write_rd
+    register_a.write_address = rd
+    register_b.write_address = rd
+    register_a.write_data = value
+    register_b.write_data = value
+    low_bit : bits<32> = 1
+    when write_rd { initialized <- initialized | (low_bit << rd) }
+
+    retired <- retire_now
+    rd_written <- write_rd
+    when retire_now {
+        retired_pc <- pc
+        retired_instruction <- bitcast<u32>(instruction)
+        rd_index <- write_rd ? rd : 0
+        rd_value <- write_rd ? value : 0
+    }
+}

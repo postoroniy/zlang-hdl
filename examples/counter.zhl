@@ -1,10 +1,7 @@
 module Counter {
-    clock clk
-    reset rst
-
+    clock clk reset rst
     reg count : u8 = 0
-    out y     : u8
-
+    out y : u8
     y = count
     count <- truncate(count + 1)
 }

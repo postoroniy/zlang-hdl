@@ -326,16 +326,12 @@ where AW >= 1 && AW <= 64 && RIW >= 1 && RIW <= 32 &&
     monitor.reserve.valid = backend_read_beat.transfer & reserve_needed
     allow_read_beat = ~reserve_needed | monitor.reserve_can_accept
     endpoint.backend_read_beat.valid = backend_read_beat.valid & allow_read_beat
-    endpoint.backend_read_beat.payload = Axi4BackendReadBeat {
-        slot=backend_read_beat.payload.slot
-        data=backend_read_beat.payload.data
-        resp=mux(backend_read_beat.payload.last != read_final,
+    read_beat_resp = mux(backend_read_beat.payload.last != read_final,
                  bitcast<bits<2>>(extend<2>(2)),
                  mux(successful_read_beat,
                      mux(monitoring, bitcast<bits<2>>(extend<2>(1)), zeros<2>),
                      backend_read_beat.payload.resp))
-        last=backend_read_beat.payload.last
-    }
+    endpoint.backend_read_beat.payload = backend_read_beat.payload with {resp=read_beat_resp}
     backend_read_beat.ready = endpoint.backend_read_beat.ready & allow_read_beat
     read_requests <- generate(i in 0..D)
         mux(read_admitted[i], incoming_read, read_requests[i])

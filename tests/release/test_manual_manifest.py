@@ -36,6 +36,9 @@ def test_exact_three_books_and_single_chapter_ownership() -> None:
 @pytest.mark.parametrize(("before", "after"), [
     ('schema = 1', 'schema = 2'),
     ('schema = 1', 'schema = true'),
+    ('"examples/soc"', '"examples/../soc"'),
+    ('"examples/soc"', '"docs/internal"'),
+    ('"examples/soc"', '"stdlib/soc"'),
     ('id = "user-guide"', 'id = "fourth-book"'),
     ('docs/ZLang-HDL-User-Guide.pdf', 'docs/ZLang-HDL-Language-Reference.pdf'),
     ('docs/tutorial.md', 'docs/types-and-numerics.md'),
@@ -122,10 +125,19 @@ def test_legacy_navigation_and_authoring_entry_links_still_resolve() -> None:
                 assert fragment in anchors, (source, target)
 
 
-def test_book_links_are_offline_siblings_not_moving_main() -> None:
+def test_book_links_use_offline_siblings_and_allow_only_checkout_source_roots() -> None:
+    from tools.documentation_manifest import checkout_source_roots
+    from tools.documentation_sources import source_link_paths
+
+    roots = checkout_source_roots(ROOT)
     for book in load_manuals(ROOT):
         text = assemble(ROOT, book)
-        assert "/blob/main/" not in text
+        checkout_urls = re.findall(r"/blob/main/([^#)]+)", text)
+        assert set(checkout_urls) == {
+            path.as_posix()
+            for path in source_link_paths(ROOT, book)
+            if any(path.is_relative_to(root) for root in roots)
+        }
         assert "javascript:" not in text.lower()
         cross = re.findall(r"\]\((ZLang-HDL-[^)]+\.pdf)#[^)]+\)", text)
         assert cross
@@ -178,8 +190,22 @@ def test_source_links_follow_release_tag_and_record_complete_file_closure(tmp_pa
     text = assemble(root, manual)
     assert "https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/examples/linked.zhl" in text
     assert "3b083ca" not in text and "/blob/main/" not in text
-    assert "become available when that tag is published" in text
     assert source_link_paths(root, manual) == (Path("examples/linked.zhl"),)
+    checkout_dir = root / "examples/soc"
+    checkout_dir.mkdir(exist_ok=True)
+    (checkout_dir / "test.zhl").write_text("module Checkout { out y:bit y=0 }")
+    chapter = root / "docs/tutorial.md"
+    chapter.write_text(chapter.read_text() + "\n[Checkout source](../examples/soc/test.zhl)\n")
+    checkout = assemble(root, manual)
+    assert "/blob/main/examples/soc/test.zhl" in checkout
+    assert "/blob/v0.1.0a24/examples/linked.zhl" in checkout
+    assert source_link_paths(root, manual) == (
+        Path("examples/linked.zhl"), Path("examples/soc/test.zhl"),
+    )
+    manifest = root / MANIFEST
+    manifest.write_text(re.sub(r"(?m)^checkout_source_roots = .*\n", "", manifest.read_text()))
+    assert "become available when that tag is published" in assemble(root, manual)
+    assert "/blob/v0.1.0a24/examples/soc/test.zhl" in assemble(root, manual)
 
 
 @pytest.mark.parametrize("mutation", ["missing", "directory", "symlink"])

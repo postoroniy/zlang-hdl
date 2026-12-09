@@ -1,0 +1,80 @@
+import soc_demo.addresses
+import soc_demo.boot_image
+import soc_demo.console
+import std.soc.rv32i
+
+module SocFirmwareBoard<LED_TICK_CYCLES=0> where LED_TICK_CYCLES >= 0 {
+    clock clk reset rst
+    out led : bit
+    reg released : bit = 0
+    released <- 1
+    cpu : SocRv32i {reset_active=~released boot_address=soc_rom_base()}
+    soc : SocMappedFabric<producer=fn soc_firmware> {reset_active=~released}
+    cpu.bus -> soc.bus
+    passed = soc.gpio_out[0] & (cpu.cause == 11)
+    if LED_TICK_CYCLES > 0 {
+        status_led : SocFirmwareBootLed<LED_TICK_CYCLES> {
+            finished=cpu.trapped passed=passed
+        }
+        led = ~(released & status_led.lit)
+    } else {
+        led = ~(cpu.trapped & passed)
+    }
+}
+
+module SocFirmwareOrangeCrabBoard<LED_TICK_CYCLES=6000000> where LED_TICK_CYCLES >= 1 {
+    clock clk reset rst
+    out led : bit = firmware.led
+    inst firmware : SocFirmwareBoard<LED_TICK_CYCLES>
+}
+
+// One step is 125 ms at each board's configured clock. Keep startup visible
+// for two seconds even if the firmware exits in a few dozen clocks.
+module SocFirmwareBootLed<TICK_CYCLES,CW=index_width(TICK_CYCLES)>
+where TICK_CYCLES >= 1 && CW == index_width(TICK_CYCLES) {
+    clock clk reset rst
+    in finished, passed : bit
+    out lit : bit
+    reg counter : uint<CW> = 0
+    reg phase : u5 = 0
+    reg startup_done : bit = 0
+
+    when counter == TICK_CYCLES - 1 {
+        counter <- 0
+        phase <- truncate<5>(phase + 1)
+        startup_done <- startup_done | (phase == 15)
+    } else {
+        counter <- truncate<CW>(counter + 1)
+    }
+
+    booting = ~startup_done | ~finished
+    double_flash = (phase[3:0] == 0) | (phase[3:0] == 2)
+    lit = booting ? phase[0] : (passed ? phase[2] : double_flash)
+}
+
+module SocFirmwareBrsBoard<DIVISOR=234,GAP_CYCLES=2700000,LED_TICK_CYCLES=3375000> {
+    clock clk reset rst
+    in uart_rx : bit
+    out led : bit = ~(released & status_led.lit)
+    out uart_tx : bit = console.tx
+    reg released : bit = 0
+    reg rx_meta : bit = 1
+    reg rx_sampled : bit = 1
+    released <- 1
+    rx_meta <- uart_rx
+    rx_sampled <- rx_meta
+
+    cpu : SocRv32i {reset_active=~released boot_address=soc_rom_base()}
+    soc : SocMappedFabric<producer=fn soc_firmware> {reset_active=~released}
+    console : SocConsole<DIVISOR,GAP_CYCLES> {
+        reset_active=~released enabled=cpu.trapped rx_sampled
+        self_test_failed=~soc.gpio_out[0] | (cpu.cause != 11)
+    }
+    handoff : SocRequesterHandoff {use_console=cpu.trapped}
+    cpu.bus -> handoff.startup
+    console.bus -> handoff.console
+    handoff.bus -> soc.bus
+    status_led : SocFirmwareBootLed<LED_TICK_CYCLES> {
+        finished=cpu.trapped passed=soc.gpio_out[0] & (cpu.cause == 11)
+    }
+}

@@ -34,7 +34,7 @@ from zlang.source import SourceOrigin
 
 from .hierarchy_dependencies import (
     _DependencyNode, _InputDependency, _OutputSource, _StateClock,
-    _project_dependency, bound_sources, references,
+    _project_dependency, bound_sources, elastic_ready_drivers, references,
 )
 from .connection_validation import hierarchy_connection_drivers
 from .csr.bindings import csr_output_controls
@@ -689,6 +689,7 @@ class HierarchyDependencyValidator:
                 )
                 signal_sources.update(connected_signals)
                 signal_sources.update(_protocol_assignment_drivers(current.assignments))
+                signal_sources.update(elastic_ready_drivers(current.elastic_pipeline_regions))
                 current_locals = {
                     item.name: item.expression for item in current.locals
                 }
@@ -1019,7 +1020,18 @@ class HierarchyDependencyValidator:
                         location = dependency_origins.get((left, right))
                         if location is not None:
                             return location
-            return dependency_origins.get((source, target)) or (instance_origins or {}).get(source.name)
+            closing_origin = dependency_origins.get((source, target))
+            if closing_origin is not None:
+                return closing_origin
+            # A generated link binding has no expression span. An explicit
+            # edge or the declaration of an instance on the path can locate it.
+            for edge in zip(nodes, nodes[1:]):
+                if location := dependency_origins.get(edge):
+                    return location
+            for node in (source, *nodes):
+                if location := (instance_origins or {}).get(node.name):
+                    return location
+            return None
 
         reject_dependency_cycles(
             graph,

@@ -106,6 +106,57 @@ module WriteLoop {
         compile_source(write_first, top="WriteLoop")
 
 
+def test_protocol_cycles_resolve_locals_and_selected_payload_bits() -> None:
+    alias = """
+module Top {
+    clock clk reset rst out tx:rv<u2>
+    gate:bit=~tx.valid
+    tx.valid=gate tx.payload=0
+}
+"""
+    with pytest.raises(SemanticError, match=r"ready/valid dependency cycle: tx\.valid -> tx\.valid"):
+        compile_source(alias)
+    compile_source(alias.replace("gate:bit=~tx.valid", "reg gate:bit=0 gate <- ~tx.valid"))
+    # Delay cuts the semantic graph. Backend support for a delay in a
+    # protocol assignment is independent of combinational-cycle analysis.
+    compile_source(alias.replace("gate:bit=~tx.valid", "gate:bit=delay<1>(~tx.valid)"))
+
+    payload = """
+module Top {
+    out tx:rv<u2> lo:bits<1>=tx.payload[0]
+    tx.valid=1 tx.payload=bitcast<u2>(concat(0,~lo))
+}
+"""
+    with pytest.raises(SemanticError, match=r"tx\.payload\[0:0\] -> tx\.payload\[0:0\]"):
+        compile_source(payload)
+    # Bit one only reads bit zero, which is now a constant.
+    compile_source(payload.replace("concat(0,~lo)", "concat(~lo,0)"))
+
+
+def test_long_combinational_dependency_chain_and_late_cycle() -> None:
+    # The graph admits more nodes than a Python recursion stack can hold.
+    # Visit the dependencies in lexical order to exercise the full depth.
+    size = 1100
+    instances = "\n".join(
+        f"c{index:04}:Leaf {{ x=c{index + 1:04}.y }}"
+        for index in range(size - 1)
+    )
+    source = f"""
+module Leaf {{ in x:bit out y:bit y=~x }}
+module Top {{
+    in x:bit out q:bit
+    {instances}
+    c{size - 1:04}:Leaf {{ x=LAST }}
+    q=c0000.y
+}}
+"""
+    compile_source(source.replace("LAST", "x"), top="Top")
+    with pytest.raises(SemanticError, match="combinational child dependency cycle") as caught:
+        compile_source(source.replace("LAST", "c0000.y"), top="Top")
+    assert "c0000.y -> c0001.y" in str(caught.value)
+    assert "c1099.y -> c0000.y" in str(caught.value)
+
+
 def test_sequential_and_read_first_next_edge_feedback_remain_legal() -> None:
     read_first = _memory_child(latency=0, collision="read_first") + """
 module ReadFirstFeedback {

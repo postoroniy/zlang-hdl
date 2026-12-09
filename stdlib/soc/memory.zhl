@@ -1,0 +1,71 @@
+import std.bus.reg
+
+// Local byte addresses. The read address stays fixed until response retirement,
+// so the synchronous read value also stays fixed when the requester stalls.
+module SocMemoryAccess32<WORDS,READ_ONLY>
+where WORDS >= 2 && WORDS <= 0x20000000 && is_power_of_two(WORDS) {
+    clock clk reset rst
+    in reset_active : bit
+    interface regbus : RegBus<32,32>.responder
+    in read_data : u32
+    out address : uint<floor_log2(WORDS)> = pending ? saved_addr : word_address
+    out write_enable : bit = regbus.request.transfer & request.write & ~bad
+    out write_data : u32 = request.wdata
+    out write_mask : bits<4> = request.wstrb
+
+    reg pending : bit = 0
+    reg saved_addr : uint<floor_log2(WORDS)> = 0
+    reg saved_write : bit = 0
+    reg saved_error : bit = 0
+    request = regbus.request.payload
+    byte_address = request.addr
+    word_address : uint<floor_log2(WORDS)> = truncate(byte_address >> 2)
+    bad = (byte_address >= WORDS * 4) |
+          (truncate<2>(byte_address) != 0) | (READ_ONLY & request.write)
+
+    regbus.request.ready = ~reset_active & ~pending
+    regbus.response.valid = ~reset_active & pending
+    regbus.response.payload = RegResponse {
+        rdata = (saved_error | saved_write) ? 0 : read_data
+        error = saved_error
+    }
+
+    when regbus.request.transfer {
+        pending <- 1
+        saved_addr <- word_address
+        saved_write <- request.write
+        saved_error <- bad
+    } else when regbus.response.transfer { pending <- 0 }
+}
+
+module SocSram32<WORDS>
+where WORDS >= 2 && WORDS <= 0x20000000 && is_power_of_two(WORDS) {
+    clock clk reset rst
+    in reset_active : bit
+    interface regbus : RegBus<32,32>.responder
+    port : SocMemoryAccess32<WORDS,0> {reset_active read_data=table.read_data}
+    regbus -> port.regbus
+
+    memory table : mem<u32,WORDS> {
+        read_latency 1
+        collision read_first
+        reset { contents preserve read_data clear }
+    }
+    table.read_address = port.address
+    table.write_address = port.address
+    table.write_enable = port.write_enable
+    table.write_data = port.write_data
+    table.write_mask = port.write_mask
+}
+
+module SocRom32<WORDS,producer:fn()->vec<WORDS,u32>>
+where WORDS >= 2 && WORDS <= 0x20000000 && is_power_of_two(WORDS) {
+    clock clk reset rst
+    in reset_active : bit
+    interface regbus : RegBus<32,32>.responder
+    port : SocMemoryAccess32<WORDS,1> {reset_active read_data=table.read_data}
+    regbus -> port.regbus
+
+    rom table : rom<u32,WORDS> { read_latency 1 init producer() }
+    table.read_address = port.address
+}

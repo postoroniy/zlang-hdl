@@ -10,6 +10,7 @@ from decimal import Decimal
 import json
 import re
 
+from zlang.export_hdl import validate_export_hdl
 from zlang.export_profile import ProjectExportError
 from zlang.export_topology import mapped_instances
 from zlang.export_views import prepare_physical_views
@@ -84,6 +85,7 @@ def prepare_project(
             "Tiny Tapeout export requires generic RTL or project-defined mappings"
         )
     _validate_abi(result.ir)
+    validate_export_hdl(artifact.text)
     clocks = parse_platform_profile(workspace.manifest, profile_name)
     if clocks is None or len(clocks.clocks) != 1:
         raise ProjectExportError("export requires one explicit platform clock period")

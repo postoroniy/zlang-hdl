@@ -8,14 +8,14 @@ from __future__ import annotations
 import hashlib
 import json
 import posixpath
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from urllib.parse import quote, unquote, urlsplit
 
 try:
-    from tools.documentation_manifest import DocumentationError, Manual, load_manuals
+    from tools.documentation_manifest import DocumentationError, Manual, checkout_source_roots, load_manuals
 except ModuleNotFoundError:
-    from documentation_manifest import DocumentationError, Manual, load_manuals
+    from documentation_manifest import DocumentationError, Manual, checkout_source_roots, load_manuals
 
 
 PRIVATE_PATTERNS = (
@@ -157,7 +157,8 @@ def assemble(root: Path, manual: Manual) -> str:
     targets = destinations(root)
     chapter_paths = {p.as_posix() for p in source_paths(root)}
     reference = source_link_reference(root)
-    source_link_paths(root, manual)  # Validate the linked closure before rendering.
+    checkout_roots = checkout_source_roots(root)
+    linked = source_link_paths(root, manual)  # Validate the linked closure before rendering.
     chunks = [f'<a id="{manual.identity}"></a>\n',
               manual.description + ".\n"]
     for source in manual.sources:
@@ -184,21 +185,31 @@ def assemble(root: Path, manual: Manual) -> str:
                 raise DocumentationError(f"missing chapter anchor: {source}: {target}")
             if not (root / path).exists():
                 raise DocumentationError(f"broken manual link: {source}: {target}")
-            # The release tag names the same complete tree as the manuals.
-            return "](" + SOURCE_REPOSITORY + "/blob/" + reference + "/" + quote(path, safe="/") + ("#"+fragment if fragment else "") + ")"
+            ref = "main" if any(PurePosixPath(path).is_relative_to(p) for p in checkout_roots) else reference
+            return "](" + SOURCE_REPOSITORY + "/blob/" + ref + "/" + quote(path, safe="/") + ("#"+fragment if fragment else "") + ")"
 
         text = re.sub(r"\]\(([^)\s]+)\)", link, text)
         chunks.append(text.strip())
-    chunks.append(f"Source links target the public release tag `{reference}`. "
-                  "For a candidate, these web links become available when that tag is "
-                  "published. Links between the three manuals work offline.")
+    if checkout_roots:
+        note = f"Release source links target `{reference}`."
+        if any(path.is_relative_to(prefix) for path in linked for prefix in checkout_roots):
+            note += " Checkout-only examples and library sources link to public main."
+        chunks.append(note + " Links between the three manuals work offline.")
+    else:
+        chunks.append(f"Source links target the public release tag `{reference}`. "
+                      "For a candidate, these web links become available when that tag is "
+                      "published. Links between the three manuals work offline.")
     return "\n\n".join(chunks) + "\n"
 
 
 def entrypoint_markdown(root: Path, manual: Manual) -> str:
     version = json.loads((root / "release/status.json").read_text(encoding="utf-8"))["release"]["version"]
+    baseline = (
+        f"Published baseline **{version}**. This guide describes the current checkout."
+        if checkout_source_roots(root) else f"Candidate: **{version}**."
+    )
     lines = [f"# ZLang HDL {manual.title}", "", manual.description + ".", "",
-             f"Candidate: **{version}**. Direct SystemVerilog is the production RTL backend.", "",
+             baseline + " Direct SystemVerilog is the production RTL backend.", "",
              "[Language Reference](language-reference.md) · [Standard Library Guide](stdlib.md) · [User Guide](user-guide.md)", "",
              f"[Download the PDF]({manual.pdf.name})", "", "## Chapters", ""]
     for source in manual.sources:

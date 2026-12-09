@@ -109,7 +109,7 @@
     {
       "mode": "0644",
       "path": ".qwen/skills/zlang-hdl/SKILL.md",
-      "sha256": "451a5b476058f3f21ed54adaf83fe87396521497f9cb72e0de163d5b19d44bb6"
+      "sha256": "34c7c1999a0350ae8548d1249b7542516ddb3139ee38ffeb1b04af9b48c6d2eb"
     },
     {
       "mode": "0644",
@@ -119,7 +119,7 @@
     {
       "mode": "0644",
       "path": ".qwen/skills/zlang-hdl/references/language-and-rtl.md",
-      "sha256": "17d05acf354ef66575db83384a317e5091bf2c4486e417af97f0e986b1a0e44e"
+      "sha256": "0d8e55bb3af5d89217724b722ecdd292de705c4ec791c44353562067cc4fe77a"
     },
     {
       "mode": "0644",
@@ -134,7 +134,7 @@
     {
       "mode": "0644",
       "path": ".qwen/skills/zlang-hdl/references/types-and-interfaces.md",
-      "sha256": "4e100ced3eedf095212380658cb079ebe27d7ccb30be859d7b518a9b8572c006"
+      "sha256": "dbcf83261fb0d2593e1f5f00b80176d4072b504e71a5c9f72e16ad4be08fb2c9"
     },
     {
       "mode": "0644",
@@ -149,12 +149,12 @@
     {
       "mode": "0644",
       "path": "AI_GUIDE.md",
-      "sha256": "30813408badc3e29b8713bc528a5f1c53a7d2ed991c97f1a7f9a28292786c9c2"
+      "sha256": "70fcfa851403e01835e1a64c91bc1ecba6d7f8b66b8d5c807ba4a9857ea0a9f6"
     },
     {
       "mode": "0664",
       "path": "CHANGELOG.md",
-      "sha256": "d2719c943cb66b356f63443d4b699b5380cc627477093ccf1383f5c7bfdf390d"
+      "sha256": "8f2cdc8e146f137d2152e3a2fe910f07095e5e383ed52a275c5cc778b585d375"
     },
     {
       "mode": "0644",
@@ -214,7 +214,7 @@
     {
       "mode": "0644",
       "path": "README.md",
-      "sha256": "073ea09cbc0117911e22310586ffe229375ffda8fb09f9907b6474ec5629f1df"
+      "sha256": "0c609e929dbb8880bf004bdbb22bd6c7e24e33fa194e10cc2e3d0bbd8bdec346"
     },
     {
       "mode": "0644",
@@ -239,27 +239,27 @@
     {
       "mode": "0664",
       "path": "bugs.md",
-      "sha256": "c0cd8fa13546dd9a9c579d780ce801a4531e992c87612d27a1ba7d3254b04dcf"
+      "sha256": "03e202de01c152ea2c24fe6d7687dae4452886a83e154e2dce4cf8d0d758b259"
     },
     {
       "mode": "0644",
       "path": "docs/README.md",
-      "sha256": "505cc984f1e29023c636ba85d4eb898dae63231b594d53172af92b28ea52562d"
+      "sha256": "ed8cb7151dbd9302d8b94433fcd6a77461e03e33b6708448685fe7d2898878b5"
     },
     {
       "mode": "0644",
       "path": "docs/ZLang-HDL-Language-Reference.pdf",
-      "sha256": "2ea4ab7ebda7442bd9364e63417f1722026935234d9d6834620a382b82032949"
+      "sha256": "17177a87e9185d503f133252198a93be160b8a54ae12adf04edaf72986545a14"
     },
     {
       "mode": "0644",
       "path": "docs/ZLang-HDL-Standard-Library-Guide.pdf",
-      "sha256": "ad240c8955aa1a9f87b9bb3767ff602de63563ee73201a889c07cf4e04c9ce7d"
+      "sha256": "02e4a1afd92f240d84fd4f0b3b5d0ebd7aba0f64ee6620a058f69ab4b2c1fc68"
     },
     {
       "mode": "0644",
       "path": "docs/ZLang-HDL-User-Guide.pdf",
-      "sha256": "824c05927d8c101859d8fb4f2568ed3a26d712d9762d643b1e88ba0a4dfb639b"
+      "sha256": "d499c5d499d6d564de7cfa217ebed831b7efceba865864e89f5a88c7d371f9a2"
     },
     {
       "mode": "0644",
@@ -294,7 +294,7 @@
     {
       "mode": "0644",
       "path": "docs/fpga-builds.md",
-      "sha256": "7e4ff6a9cba2d8a365f68b2c2c1c933728f8a020fe23b954526b403782e4dc61"
+      "sha256": "a39fafd34ccaee9061f495f294c66a148131098bceb9d3fc23c6ff7ad40f0bac"
     },
     {
       "mode": "0644",
@@ -364,12 +364,12 @@
     {
       "mode": "0644",
       "path": "docs/language-quick-reference.md",
-      "sha256": "f825dbd5b1d487df3bbf8c2b6291661b956ad2928e0ccbe5ecd32e548960cae8"
+      "sha256": "61a414ce26657d41067b70b6a842c0f6ef188bc69483ebd9c42987bc45dcb82b"
     },
     {
       "mode": "0644",
       "path": "docs/language-reference.md",
-      "sha256": "72de0673b49dc2737ee70169d23ecefbe6cd91de196dbd3d5fad1dcdfeb570c1"
+      "sha256": "f91969aa396515e7f5422e3c7117a14d1ade45d2012233e95288d7882f503cf8"
     },
     {
       "mode": "0644",
@@ -399,7 +399,7 @@
     {
       "mode": "0644",
       "path": "docs/manuals.toml",
-      "sha256": "23d0a7a44a95590c834d16b1fdd20d89752d6e8418592f9ddc92bc65245b47c1"
+      "sha256": "6aac768f8d90824056beef057065b652d051170fa27e241c358af55ddd5ea600"
     },
     {
       "mode": "0644",
@@ -439,7 +439,7 @@
     {
       "mode": "0644",
       "path": "docs/project-export.md",
-      "sha256": "f12681d3f5d72dc74c7b7452c2840b5daab0286165c798187bfa0f9ed0c875a5"
+      "sha256": "8bde40696c4c0241a36bfa4a2793093fe54fd2a1e36e6132a16b3fd717cad332"
     },
     {
       "mode": "0644",
@@ -589,7 +589,7 @@
     {
       "mode": "0644",
       "path": "docs/stdlib-api.md",
-      "sha256": "7b156ac063632419a118da0aed8b75cf3fb40e48a9f7ef9c2857a5dd2d5d2391"
+      "sha256": "db9a2c89a418d75617c3f191c3c103d665451920feeef8a1a1de36f895adf0e6"
     },
     {
       "mode": "0644",
@@ -609,7 +609,7 @@
     {
       "mode": "0644",
       "path": "docs/stdlib-overview.md",
-      "sha256": "15c20bc1f99d0c5850fde24adbbeba2780d23d57a3374d187f8dca6ab8ff7ab8"
+      "sha256": "916185cf2e3afc54d3fcbc64f629808633867522d1503e1d53708001b0fb5afe"
     },
     {
       "mode": "0644",
@@ -638,6 +638,11 @@
     },
     {
       "mode": "0644",
+      "path": "docs/stdlib-soc.md",
+      "sha256": "c9a016fb3239f59c0ee71c184cb323e981fed9c8ab0071ecb931f6a77ba15969"
+    },
+    {
+      "mode": "0644",
       "path": "docs/stdlib-stream-dsp.md",
       "sha256": "fcd0cd3ba711517c5b786df343244c0c4f1a9f6d9a079eaf7d0b7e7be100bf7c"
     },
@@ -649,7 +654,7 @@
     {
       "mode": "0644",
       "path": "docs/stdlib.md",
-      "sha256": "331ee12bd233891f64f36d080e403a87ffa36cf146d2baf71f39db505b05534f"
+      "sha256": "3c7fa92ed9d52c479618e5d6fd9166b22247a74822f5564d568fdebd6f945e1d"
     },
     {
       "mode": "0644",
@@ -694,7 +699,7 @@
     {
       "mode": "0644",
       "path": "docs/user-guide.md",
-      "sha256": "7d2a30b347b3b16d6beff5d56dff2ac7a0f831ef69ace9084a718be8f8dcdf72"
+      "sha256": "92943b0bac3955a9d1cff0a52ed778084ba62f3adc623e9e1d5a000149ade764"
     },
     {
       "mode": "0644",
@@ -1154,7 +1159,7 @@
     {
       "mode": "0644",
       "path": "examples/axi_single_beat.zhl",
-      "sha256": "b4258718d4ace6a1cd65517e8d4cdf9a3c7ad1f4a1e5c6f9d93843f9f49e2219"
+      "sha256": "dd4860750b9e6601ca77285e7ef899a08cb44038e98e2d23773cc6fb9694a4db"
     },
     {
       "mode": "0644",
@@ -1239,7 +1244,7 @@
     {
       "mode": "0644",
       "path": "examples/counter.zhl",
-      "sha256": "0aa24ab71aac840910294ce2b03a46ddc9f623170e72753d2cad22d0359ef22c"
+      "sha256": "05f4c7836c1046cdc29fa33334bc70b2073b05c4ec4208ea01440dc57ea8c343"
     },
     {
       "mode": "0644",
@@ -1384,7 +1389,7 @@
     {
       "mode": "0644",
       "path": "examples/fpga/architectures/arithmetic.zhl",
-      "sha256": "30bed5d2150f8fc2284048c35eac2d2ce172bf4d9d1a187d8979e28d0c11ef2c"
+      "sha256": "0bd2274de3bdea74bcadc2c9a462435bb5a4f0ec3697d9f6064131470c152525"
     },
     {
       "mode": "0644",
@@ -1664,7 +1669,7 @@
     {
       "mode": "0644",
       "path": "examples/multichannel_dma.zhl",
-      "sha256": "1b2fa1472a31ef4736fd63a495d0d41d8a6906112061e226daaa6821b6b7e810"
+      "sha256": "f774ffc8089c08ce18d530a526d9d4255e9a4310ab423fe740dd238dcd2baea9"
     },
     {
       "mode": "0644",
@@ -1844,7 +1849,7 @@
     {
       "mode": "0644",
       "path": "examples/rule_counter.zhl",
-      "sha256": "f70cc08481fa681f3e2fa2a5a62a6068e49748876bd7637d3631c31268dca0e2"
+      "sha256": "d00e279ddf3da003c00c777e427fedc56c8098dd21840b7ac7da5ea333331391"
     },
     {
       "mode": "0644",
@@ -1923,8 +1928,78 @@
     },
     {
       "mode": "0644",
+      "path": "examples/soc/README.md",
+      "sha256": "75441828548322d3007a6a9086231a90dfe880df9b8462f337865dd2473c4fca"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/console.py",
+      "sha256": "da549575b7de59ea214a2b9b61922303e3d9de9f09f6353a1ca24a4655e2bb02"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/generate_map.py",
+      "sha256": "fdc7101b28dd83ff3a0ef438c887d23a93eb7510050631a2a72a2e39bcfd2437"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/rom_image.py",
+      "sha256": "4243c002e8fb4dfb928707fd28596cfab5dc3c71715950a82ed006c34aa83329"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/soc.toml",
+      "sha256": "fa8c55f1daff62f963fb9284078f25553e5f1eab99f3b74f59f8939a19361080"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/src/addresses.zhl",
+      "sha256": "208377d5ac289f4e3681030ac4144e9ee74c62c50019a0f0f9c86e20a4b42389"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/src/boot_image.zhl",
+      "sha256": "606f2d23d06ce8cb513017e326a4d3d3f2dd27de5bcb287bd52b449b2af23928"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/src/console.zhl",
+      "sha256": "f1914ddacca16e8dc11e457dd788346839628a32a385a5403067d99197a84a56"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/src/demo.zhl",
+      "sha256": "558b58ce31fe5eb4f3a7ce0618630e0ed234d69c6d2eda30813392ad2f381c27"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/src/fabric.zhl",
+      "sha256": "a8f417375790772dcdd820d48505fb7ddee8d06a526919949f0f8f4ad0f3cd8b"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/src/firmware.zhl",
+      "sha256": "5db5d7f964187e69ece8a7bfbd1bba9683078e56cae4600733c32e473114e4f0"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/start.S",
+      "sha256": "9359ea97c8d6130f060ddab3f75de75ea3bc3a88d598f36a7e1577714c86008c"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/zlang.lock",
+      "sha256": "88e5084f85fb311b518d3fd96aab31aaa5fdc59f58499f742f481fc7c38aff02"
+    },
+    {
+      "mode": "0644",
+      "path": "examples/soc/zlang.toml",
+      "sha256": "326424f85f5c38aa0c7adc1d09e696127883cb039aeccafec0377c0c9a828c85"
+    },
+    {
+      "mode": "0644",
       "path": "examples/storage_instance_array.zhl",
-      "sha256": "2cdfcf5d7024570f51816a5a6ab02255124e43a80568e6c0a4941aea860c5a4d"
+      "sha256": "4447e3f3fd37988d8f3991ec0c58980b89732f4cabc44a9d8d8b1bd33e9feb5f"
     },
     {
       "mode": "0644",
@@ -2194,7 +2269,7 @@
     {
       "mode": "0644",
       "path": "release/status.json",
-      "sha256": "0f31e7ac1bc4c77e364abfbcda688686159c0a9707f3520d5c5ec56acdc4812f"
+      "sha256": "3c9eac26c32c3e5117f026c6d4c35552ab3b9d551d6e07b157c3be3472d30dc3"
     },
     {
       "mode": "0644",
@@ -2329,7 +2404,7 @@
     {
       "mode": "0644",
       "path": "stdlib/bus/axi4_exclusive.zhl",
-      "sha256": "b9ad078132c83d6e1b2138542a4d66e1760c1fd04a5a04f2928e2eec4d19bf80"
+      "sha256": "fd35eeb82238343cf9cde2626885f28aa0e184c202d8f7e8cd8c9392e3f7c177"
     },
     {
       "mode": "0644",
@@ -2364,7 +2439,7 @@
     {
       "mode": "0644",
       "path": "stdlib/bus/reg.zhl",
-      "sha256": "8d7c86278cc5a58d7a55724283e045975c6dd89fb4739af2dee16ef54ae823d0"
+      "sha256": "a96939a8eb7ddc9424bfc202711bbeded31d6b497affa4ef847a8c4c955e64ea"
     },
     {
       "mode": "0644",
@@ -2620,6 +2695,21 @@
       "mode": "0644",
       "path": "stdlib/peripheral/uart.zhl",
       "sha256": "e8b6ed6c08a50000a0620eca76d7301fb223afc932221d985625ba416b92027d"
+    },
+    {
+      "mode": "0644",
+      "path": "stdlib/soc/memory.zhl",
+      "sha256": "ea4ca4572072311dfbdb5849fedfdd60fc57add6b1b7abcf24bf493888b0b11f"
+    },
+    {
+      "mode": "0644",
+      "path": "stdlib/soc/regbus.zhl",
+      "sha256": "afb33fb2af6697ca0f18f42f8d2cb1c77ba4e3d8017eb0776da895c58da23724"
+    },
+    {
+      "mode": "0644",
+      "path": "stdlib/soc/rv32i.zhl",
+      "sha256": "1aeccbf0938816fc64ce27d34fd47ebc78438c2b26622f3106a04db668ef9da9"
     },
     {
       "mode": "0644",
@@ -2980,6 +3070,16 @@
       "mode": "0644",
       "path": "tests/fixtures/simulation/large_combinational.zhl",
       "sha256": "1808dbdf4913d0251afe5319ef8f9fbda77d4ccc7cc1a9a2137326508c8ec931"
+    },
+    {
+      "mode": "0644",
+      "path": "tests/fixtures/soc_rv32i/isa.S",
+      "sha256": "b540292f4a5fca008984a445d66d3c1ebfd35832da5bb66c8465a6885dc39c12"
+    },
+    {
+      "mode": "0644",
+      "path": "tests/fixtures/soc_rv32i/retirement.json",
+      "sha256": "e450c0c65fb77145c02e585e46b6cf1fd4d238b75d404aac6721fe6036f8cc47"
     },
     {
       "mode": "0644",
@@ -3509,7 +3609,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_fpga_build.py",
-      "sha256": "6b8e1780dbd35e7092d5e720ef31b832fa0373f19c8e407c821a6a6f3ce11b55"
+      "sha256": "de9de0f0351fe064b8000188b352ed9ab211af137342431243a1c75d001ae8f6"
     },
     {
       "mode": "0644",
@@ -3794,12 +3894,12 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_project_export.py",
-      "sha256": "88e34ce854cfaf6fd3b8148bd3f747a2a5e3923426272c121321587ff84e2a4c"
+      "sha256": "279a7f9aa5325b88d1e54eaf3bdb5177ff8ac884c58197850de623dd5e2cb21f"
     },
     {
       "mode": "0644",
       "path": "tests/integration/test_project_export_execution.py",
-      "sha256": "f6b12118a3091aecfa3dac51d9a0d203ef1008dd06f192dcc4e9664be6e1b421"
+      "sha256": "fb513a05dcefd99e94ff9ac85bfcbc3b123c28daf74d45911e228ed502889e4a"
     },
     {
       "mode": "0644",
@@ -3993,6 +4093,16 @@
     },
     {
       "mode": "0644",
+      "path": "tests/integration/test_soc_example.py",
+      "sha256": "5682c6c5cf32440d43a4605e24da1a49fa756b8586f1c2c99553c6937d580f65"
+    },
+    {
+      "mode": "0644",
+      "path": "tests/integration/test_soc_rv32i.py",
+      "sha256": "c11f2d6c6e43229db5cbc7691e72c3bbe7bbbef9c18ee35263bdc5da8743fdc2"
+    },
+    {
+      "mode": "0644",
       "path": "tests/integration/test_standalone_request_response_roles.py",
       "sha256": "59fa8ea2dd1a936eb19cdc0c66fe6c7fd171c43d271a669910ce470d7ac5d5fb"
     },
@@ -4079,7 +4189,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_temporal_shared_arithmetic.py",
-      "sha256": "1baa4af25f01a56212b0d1bf66de8199d1bf775246dff7ab271f5c2c2abf54f7"
+      "sha256": "8b7f339ac9c9cb6e71e686308fcbae05e494a525a3baa47148f32796d050e2d4"
     },
     {
       "mode": "0644",
@@ -4584,7 +4694,7 @@
     {
       "mode": "0644",
       "path": "tests/release/test_manual_manifest.py",
-      "sha256": "a3ad00fd5a61adda997fd60088345d98e8e6060f45a6fdb9698ec247f45d46fe"
+      "sha256": "3d08662ab7849cc4a05f454bb37faf0d17a6387d9097aa438c3236e2047c0d98"
     },
     {
       "mode": "0644",
@@ -4874,7 +4984,7 @@
     {
       "mode": "0644",
       "path": "tests/semantic/test_credit.py",
-      "sha256": "906732edcbc915ad910ac37e3619c6cd28b62c1fd727cffdc89c24766c0a5781"
+      "sha256": "31c9ccb6220f53856ffae39d2ecabfad5e82236c7a77b95b7359052aec9f9a1b"
     },
     {
       "mode": "0644",
@@ -5124,7 +5234,7 @@
     {
       "mode": "0644",
       "path": "tests/semantic/test_hierarchical_async_memory_cycles.py",
-      "sha256": "04f5f000cbb38cd62357ad93a37a7a47d5b14a09b6709a3a7bc911bee533ae16"
+      "sha256": "7f43dcb74c335f9dd0bcfe6398ca4d817da7177d3a0a4a53953dfb1acad2f692"
     },
     {
       "mode": "0644",
@@ -6169,12 +6279,12 @@
     {
       "mode": "0644",
       "path": "tools/document_stdlib.py",
-      "sha256": "ee26b91d4dc23cb87827ea19520ae1a9ad76bd098aa11058af080ec4c4fdebf7"
+      "sha256": "df1a4e07b844971a6b51f31b851539fc71de01f6476b9699455d9fa7b0631a3d"
     },
     {
       "mode": "0644",
       "path": "tools/documentation_manifest.py",
-      "sha256": "45dded7b07190bcdb35c2ce4a08d9be62213fea3fc3646059fb0a25946cc072d"
+      "sha256": "8a033e6bd10bd0c2350de01088dca95bb081599d1418fa20e0da17c89767e187"
     },
     {
       "mode": "0644",
@@ -6184,7 +6294,7 @@
     {
       "mode": "0644",
       "path": "tools/documentation_sources.py",
-      "sha256": "2ee5bef21e794eb62ce86ead06b696d451f65918c85840a4afc8e064686a8246"
+      "sha256": "6a267c7cd2ee38b53cab293dff019c152374ce0a71e0931bee039f98d300bc57"
     },
     {
       "mode": "0644",
@@ -6814,7 +6924,7 @@
     {
       "mode": "0644",
       "path": "zlang/data/fpga-boards.json",
-      "sha256": "22c07047a8f87b0da67d5073839b31a48e8ca8cc372de9461e21789c94688c19"
+      "sha256": "a522e666dfe1235bf381cb7e377ad8412c709555b7746623c4b4403f38285c70"
     },
     {
       "mode": "0644",
@@ -6894,7 +7004,17 @@
     {
       "mode": "0644",
       "path": "zlang/export_formats/tiny_tapeout.py",
-      "sha256": "b53c1eda7547c403c3dac436ab50da69af730911417eafbeb59d2e8f41670b29"
+      "sha256": "135dc4e9648a88840a2eaf4affffa06d27718e3f0759e77283f7f9f856048776"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_hdl.py",
+      "sha256": "4803f2b6024af96901052a499bd2eee8b99faf34e59831ebcd878d96159b3b0b"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_liberty.py",
+      "sha256": "448f8dbb32460900484c01cffed7a5f262d1467db45f7176db6b59c5428e60ed"
     },
     {
       "mode": "0644",
@@ -6904,7 +7024,7 @@
     {
       "mode": "0644",
       "path": "zlang/export_synthesis.py",
-      "sha256": "1ce5208ad5e7b66c4fd2770d84d66114f66a92dd835c36a7218a6b782c42a9d9"
+      "sha256": "65c309fb6a7b0895643866fb28094fd8a5eeae8161c461d4a04bfd8b8501596c"
     },
     {
       "mode": "0644",
@@ -6914,7 +7034,7 @@
     {
       "mode": "0644",
       "path": "zlang/export_views.py",
-      "sha256": "6caca02ecf4bc7e19b3c19a2f5db5c63975aef2d2d04893620af0f144c652142"
+      "sha256": "6110fd991a5b224274273a240ef86da269828a52d3c472cf828d4a1b01618adb"
     },
     {
       "mode": "0644",
@@ -7034,17 +7154,17 @@
     {
       "mode": "0644",
       "path": "zlang/fpga_boards.py",
-      "sha256": "5f6bca96569e976090c1894dec2d203f64210e10208dc1a8d80afa1767464d91"
+      "sha256": "a8a683ee5aec800637c3c24cc22e42deb0445dfb2da66fe3f2684c593a8d93f8"
     },
     {
       "mode": "0644",
       "path": "zlang/fpga_build.py",
-      "sha256": "8006ddb85ca143c18e222a63c291e9b80f3ad3d489c4165bb4ecd59c93a559a9"
+      "sha256": "f64f0cf61eb94900ada16f5f4d8bce37d3a463805485fda84762f101edb5d988"
     },
     {
       "mode": "0644",
       "path": "zlang/fpga_cli.py",
-      "sha256": "84e21bf5d47d5313670f02660b8a48c512285769b18995b123a144c4f8ccc7a2"
+      "sha256": "15049f6df80cd934150f704193468320e78ccdb122e04c18c6e978da1bddb0d0"
     },
     {
       "mode": "0644",
@@ -7060,6 +7180,11 @@
       "mode": "0644",
       "path": "zlang/fpga_reports.py",
       "sha256": "cb3be66442fdf723c92bcd58d9c58a0ea4d46598c653eddfca1172dd1b1e6d2f"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/fpga_reset_adapter.py",
+      "sha256": "7d28d22d57ed9c596d5d74ad33b16ee38726d754440ea78e2e1bd910d574dc46"
     },
     {
       "mode": "0644",
@@ -7674,7 +7799,7 @@
     {
       "mode": "0644",
       "path": "zlang/project_export.py",
-      "sha256": "e2246d6c663de91fa25426d9a85e801e7d759597b066bc54331d88777e011d0c"
+      "sha256": "08ef750621173b834ff2b3945e05a3a9865ed5ab92f195c712c6d9c1224e169e"
     },
     {
       "mode": "0644",
@@ -7784,7 +7909,7 @@
     {
       "mode": "0644",
       "path": "zlang/semantic/connection_validation.py",
-      "sha256": "1fd052f7717affa36d9d728e0861515ea16a24959afb3ae3c18749e29521c86d"
+      "sha256": "9dbd4a72cff4a4118281592dfcbacf0714becb199af8c03f2371529e72266c1b"
     },
     {
       "mode": "0644",
@@ -7914,12 +8039,12 @@
     {
       "mode": "0644",
       "path": "zlang/semantic/hierarchy.py",
-      "sha256": "2d5c783133c74250fb7d1b1fc7cbfc2c0a3b79dee8668c2b922b0fc7bdf00ced"
+      "sha256": "1990ff96da45e2e2a36bdd85e5a4e10fb93fdb460602786683da07242938f544"
     },
     {
       "mode": "0644",
       "path": "zlang/semantic/hierarchy_dependencies.py",
-      "sha256": "5ad774258eb3a93b4cef1a1988bb1109dc17ee58af5040c426c35139b6c9f07e"
+      "sha256": "4c57eabc38e6bc8aa78a2b432fd734f1e4c007dc4b7929bc88cd383ab560e459"
     },
     {
       "mode": "0644",
@@ -7964,7 +8089,7 @@
     {
       "mode": "0644",
       "path": "zlang/semantic/module_finalization.py",
-      "sha256": "d8fcd01e681cb61dfb4a49ab606fd0833bdaa9fab9c402c55ba3171a3c720a10"
+      "sha256": "d4801daf2cf8c140e949d2680eac88819c3a4fac9f5c99d764aa8187b20c0a86"
     },
     {
       "mode": "0644",
@@ -7974,7 +8099,7 @@
     {
       "mode": "0664",
       "path": "zlang/semantic/module_hierarchy_analysis.py",
-      "sha256": "55b920584eb59480e1d3026bd140631c5cfe46cdedd3eff03787d6b2a9d7b547"
+      "sha256": "8ac9728466e7a7bf946e9aad691e70ce114d5ac494c4e48ea48636188a20254c"
     },
     {
       "mode": "0644",
@@ -7999,7 +8124,7 @@
     {
       "mode": "0644",
       "path": "zlang/semantic/module_validation.py",
-      "sha256": "33d8021a950a97b2867303fa5d6f394857be542a91bd161e8a5ba0004a749dbc"
+      "sha256": "f02e7dfa3d5e89e2736c216d2858ea1335bb17c1edc3234d7af40d44e9095253"
     },
     {
       "mode": "0644",
@@ -8064,7 +8189,7 @@
     {
       "mode": "0644",
       "path": "zlang/semantic/temporal_ready_valid.py",
-      "sha256": "14418484a8a16cc2a6abcb3f4d4742904ade0964b6e127491ff8606e2e6a4f54"
+      "sha256": "1d2f7461f5ef28dd53332e68ffc9e1dfe4bc3d4a139fc200bf628a744b8fccf6"
     },
     {
       "mode": "0644",

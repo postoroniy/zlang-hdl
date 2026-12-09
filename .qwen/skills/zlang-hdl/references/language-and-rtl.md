@@ -102,6 +102,20 @@ The public top ABI recursively exposes struct and tuple leaves and preserves
 vector leaves as multidimensional packed arrays. Use BackendArtifact logical bindings; never
 guess flattened signal names.
 
+## Concise source with the same hardware
+
+Use the [quick reference](../../../../docs/language-quick-reference.md#keep-the-source-concise)
+for grouped declarations, inline single drivers, `out reg` and named child
+bindings. Retain the original output ABI, visible state names, exact type
+conversions and schedule. For a compile-time image, put the complete element
+expression inside the braces of `generate(i in 0..N) { ... }`.
+
+Check for combinational feedback through child ports, ready/valid signals and
+asynchronous reads. Add a cycle boundary only when the design requires one.
+For project delivery see [the export workflow](../../../../docs/project-export.md):
+the Tiny Tapeout wrapper reports preparation and optional synthesis checking
+separately, including the exact observed macro topology.
+
 ## Compile and validate
 
 From this checkout run `make install`, then `source .venv/bin/activate` for

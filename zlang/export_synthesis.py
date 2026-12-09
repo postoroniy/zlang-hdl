@@ -38,7 +38,7 @@ def check_synthesis(output: Path, receipt: dict, toolchain_manifest: Path):
         raise
     script = (
         f"read_verilog -sv src/project.sv\nhierarchy -check -top {receipt['top']}\n"
-        "proc\nopt_clean\nmemory_collect\nopt_clean\ncheck\nwrite_json synthesized.json\n"
+        "proc\nopt_clean\nmemory_collect\nopt_clean\ncheck -assert\nwrite_json synthesized.json\n"
     )
     publish_relative_files(
         output, ((Path("synthesize.ys"), script.encode()),), existing="identical"
@@ -84,6 +84,9 @@ def check_synthesis(output: Path, receipt: dict, toolchain_manifest: Path):
     except Exception as error:
         stdout, stderr = "", str(error)
         stage.update(returncode=None, state="error")
+        receipt["synthesis"] = (
+            "UNAVAILABLE" if isinstance(error, FileNotFoundError) else "ERROR"
+        )
         raise
     finally:
         stage["seconds"] = round(time.monotonic() - started, 6)

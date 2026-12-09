@@ -1,0 +1,6 @@
+schema = 1
+
+[project]
+name = "soc_demo"
+version = "0.1.0"
+source-root = "src"

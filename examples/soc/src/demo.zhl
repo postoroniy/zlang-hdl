@@ -1,0 +1,64 @@
+import soc_demo.addresses
+import std.bus.reg
+
+fn soc_test_image() -> vec<64,u32> {
+    generate(i in 0..64) { truncate<32>(0x965a3d80 + i) }
+}
+
+module SocSelfTest {
+    clock clk reset rst
+    in reset_active : bit
+    interface bus : RegBus<32,32>.requester
+    out done : bit = step == 12
+    out reg failed : bit = 0
+    reg step : u4 = 0
+    reg awaiting : bit = 0
+
+    addr : u32 = switch step {
+        0 => soc_rom_base()
+        1 => truncate<32>(soc_rom_base() + 4)
+        2 => soc_sram_base()
+        3 => soc_sram_base()
+        4 => soc_sram_base()
+        5 => soc_gpio_input()
+        6 => soc_gpio_output()
+        7 => soc_gpio_output()
+        8 => soc_timer_period()
+        9 => soc_rom_base()
+        10 => truncate<32>(soc_sram_base() + 1)
+        else => 0xffffffff
+    }
+    expected : u32 = switch step {
+        0 => 0x965a3d80
+        1 => 0x965a3d81
+        4 => 0x55bb77dd
+        5 => 0x5a
+        6 => 0
+        7 => 0
+        8 => 16
+        else => 0
+    }
+    write = (step == 2) | (step == 3) | (step == 6) | (step == 9)
+    data : u32 = step == 2 ? 0x55667788 : (step == 3 ? 0xaabbccdd : (step == 9 ? 1 : 0))
+    strobes : bits<4> = write ? (step == 3 ? 0x5 : 0xf) : 0
+    bus.request.valid = ~reset_active & ~awaiting & (step < 12)
+    bus.request.payload = RegRequest{addr=addr write=write wdata=data wstrb=strobes}
+    bus.response.ready = ~reset_active & awaiting
+    when bus.request.transfer { awaiting <- 1 }
+    else when bus.response.transfer {
+        awaiting <- 0
+        step <- truncate<4>(step + 1)
+        failed <- failed | (bus.response.payload.error != (step >= 9)) |
+                           (bus.response.payload.rdata != expected)
+    }
+}
+
+module SocSelfTestBoard {
+    clock clk reset rst
+    out led : bit = ~(self_test.done & ~self_test.failed)
+    reg released : bit = 0
+    released <- 1
+    self_test : SocSelfTest {reset_active=~released}
+    soc : SocMappedFabric<producer=fn soc_test_image> {reset_active=~released}
+    self_test.bus -> soc.bus
+}

@@ -26,6 +26,8 @@ def _contract(relative: Path) -> str:
         return "stdlib-debug.md"
     if name.startswith("peripheral/"):
         return "stdlib-peripherals.md"
+    if name.startswith("soc/"):
+        return "stdlib-soc.md"
     if name.startswith("bus/"):
         return "standard-bus-library.md"
     if name.startswith("target/"):

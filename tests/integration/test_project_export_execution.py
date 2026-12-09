@@ -272,3 +272,68 @@ endmodule
     assert result.status is (FormalStatus.FAILED if mutated else FormalStatus.PROVEN), (
         result.reason
     )
+
+
+@pytest.mark.parametrize("opaque", [False, True])
+def test_export_synthesis_asserts_structure_but_allows_declared_blackboxes(
+    tmp_path, monkeypatch, opaque
+):
+    from pathlib import Path
+    from zlang.export_profile import ProjectExportError
+    from zlang.export_synthesis import check_synthesis
+    import zlang.export_synthesis as stage
+
+    source, project = _project(tmp_path, banks=1)
+    pdk, _ = _physical(tmp_path, project, 1)
+    rtl = """module ExampleRam(input clk,rst_n,re,we,input [2:0] a,input [7:0] d,output [7:0] q);
+wire [7:0] missing; assign q=missing; endmodule
+"""
+    if opaque:
+        rtl = "(* blackbox *) " + rtl.replace(
+            "wire [7:0] missing; assign q=missing; ", ""
+        )
+    (tmp_path / "rtl/ram.sv").write_text(rtl)
+    update_project_lock(project)
+    output = tmp_path / "out"
+    receipt = export_project(
+        source, project=project, profile="asic", pdk_root=pdk, output=output
+    )
+    yosys = Path(_tool("yosys"))
+
+    class Tools:
+        # Isolate tool admission in this test, but execute the real Yosys child.
+        def executable(self, name):
+            return yosys
+
+        def environment(self, output):
+            import os
+
+            return dict(os.environ)
+
+        def verify(self):
+            pass
+
+        identity = "synthetic-tool-admission-only"
+
+        def tool_record(self, name):
+            return {"name": name}
+
+    monkeypatch.setattr(stage, "load_toolchain", lambda path: Tools())
+    manifest = tmp_path / "tool-admission-fixture.json"
+    manifest.write_text("{}")
+    if opaque:
+        check_synthesis(output, receipt, manifest)
+        assert (
+            receipt["state"] == "synthesis_checked" and receipt["synthesis"] == "PASS"
+        )
+        assert receipt["stages"][0]["topology"]["count"] == 1
+    else:
+        with pytest.raises(ProjectExportError, match="synthesis did not complete"):
+            check_synthesis(output, receipt, manifest)
+        assert receipt["synthesis"] == "failed"
+        assert receipt["stages"][0]["returncode"] != 0
+        logs = (output / "synthesis.stdout.log").read_text() + (
+            output / "synthesis.stderr.log"
+        ).read_text()
+        assert "has no driver" in logs and "check -assert" in logs
+    assert receipt["stages"][0]["timeout_seconds"] == 30

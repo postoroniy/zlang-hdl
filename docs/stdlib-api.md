@@ -3058,9 +3058,9 @@ One generic registered transport boundary for a canonical CSR access ABI. The ba
 ```text
 module RegisteredCSRTarget<AW=32,DW=32>
 out csr_addr : uint<AW>
-out csr_write : bit
+out csr_write : bit = access & pending_write & full_write
 out csr_wdata : uint<DW>
-out csr_read : bit
+out csr_read : bit = access & ~pending_write
 in csr_rdata : uint<DW>
 in csr_ready : bit
 interface regbus : RegBus<AW,DW>.responder
@@ -3076,20 +3076,17 @@ The core CSR declaration is the sole authority for the fixture's address, reset,
 module RegBusCSRBank
 ```
 
-[Exact declaration](../stdlib/bus/reg.zhl#L77) · [Contract and restrictions](standard-bus-library.md)
+[Exact declaration](../stdlib/bus/reg.zhl#L75) · [Contract and restrictions](standard-bus-library.md)
 
 ### `RegBusCSRTarget` — module
 
 ```text
 module RegBusCSRTarget<AW=32,DW=32>
-out done : bit
-out rw_value : bit
-out w1c_value : bit
-out pulse : bit
+out done, rw_value, w1c_value, pulse : bit
 interface regbus : RegBus<AW,DW>.responder
 ```
 
-[Exact declaration](../stdlib/bus/reg.zhl#L94) · [Contract and restrictions](standard-bus-library.md)
+[Exact declaration](../stdlib/bus/reg.zhl#L92) · [Contract and restrictions](standard-bus-library.md)
 
 ## `std.bus.wishbone`
 
@@ -5979,6 +5976,126 @@ interface regbus : RegBus<32,32>.responder
 
 [Exact declaration](../stdlib/peripheral/uart.zhl#L91) · [Contract and restrictions](stdlib-peripherals.md)
 
+## `std.soc.memory`
+
+Import: `import std.soc.memory`.
+
+[Component contracts](stdlib-soc.md) · [Source](../stdlib/soc/memory.zhl)
+
+### `SocMemoryAccess32` — module
+
+Local byte addresses. The read address stays fixed until response retirement, so the synchronous read value also stays fixed when the requester stalls.
+
+```text
+module SocMemoryAccess32<WORDS,READ_ONLY>
+where WORDS >= 2 && WORDS <= 0x20000000 && is_power_of_two(WORDS)
+clock clk
+reset rst
+in reset_active : bit
+in read_data : u32
+out address : uint<floor_log2(WORDS)> = pending ? saved_addr : word_address
+out write_enable : bit = regbus.request.transfer & request.write & ~bad
+out write_data : u32 = request.wdata
+out write_mask : bits<4> = request.wstrb
+interface regbus : RegBus<32,32>.responder
+```
+
+[Exact declaration](../stdlib/soc/memory.zhl#L5) · [Contract and restrictions](stdlib-soc.md)
+
+### `SocSram32` — module
+
+```text
+module SocSram32<WORDS>
+where WORDS >= 2 && WORDS <= 0x20000000 && is_power_of_two(WORDS)
+clock clk
+reset rst
+in reset_active : bit
+interface regbus : RegBus<32,32>.responder
+```
+
+[Exact declaration](../stdlib/soc/memory.zhl#L41) · [Contract and restrictions](stdlib-soc.md)
+
+### `SocRom32` — module
+
+```text
+module SocRom32<WORDS,producer:fn()->vec<WORDS,u32>>
+where WORDS >= 2 && WORDS <= 0x20000000 && is_power_of_two(WORDS)
+clock clk
+reset rst
+in reset_active : bit
+interface regbus : RegBus<32,32>.responder
+```
+
+[Exact declaration](../stdlib/soc/memory.zhl#L61) · [Contract and restrictions](stdlib-soc.md)
+
+## `std.soc.regbus`
+
+Import: `import std.soc.regbus`.
+
+[Component contracts](stdlib-soc.md) · [Source](../stdlib/soc/regbus.zhl)
+
+### `SocRegRegion32` — module
+
+Compose regions in address order or decode priority order. Each stage holds its decision until response retirement, even if the requester changes address.
+
+```text
+module SocRegRegion32<BASE,SIZE>
+where BASE >= 0 && SIZE >= 4 && is_power_of_two(SIZE) &&
+      BASE % SIZE == 0 && BASE + SIZE <= 0x100000000
+clock clk
+reset rst
+in reset_active : bit
+interface upstream : RegBus<32,32>.responder
+interface region : RegBus<32,32>.requester
+interface next_region : RegBus<32,32>.requester
+```
+
+[Exact declaration](../stdlib/soc/regbus.zhl#L6) · [Contract and restrictions](stdlib-soc.md)
+
+### `SocRegUnmapped32` — module
+
+Close the address chain with an explicit error response for a decode miss.
+
+```text
+module SocRegUnmapped32
+clock clk
+reset rst
+in reset_active : bit
+interface regbus : RegBus<32,32>.responder
+```
+
+[Exact declaration](../stdlib/soc/regbus.zhl#L39) · [Contract and restrictions](stdlib-soc.md)
+
+## `std.soc.rv32i`
+
+Import: `import std.soc.rv32i`.
+
+[Component contracts](stdlib-soc.md) · [Source](../stdlib/soc/rv32i.zhl)
+
+### `SocRv32i` — module
+
+A little-endian, single-issue RV32I core for the bare-metal example. One ordered bus is shared by fetch and data accesses. Faults halt the core and preserve the offending PC until reset.
+
+```text
+module SocRv32i
+clock clk
+reset rst
+in reset_active : bit
+in boot_address : u32
+out trapped : bit = phase == 4
+out reg cause : u4 = 0
+out fault_pc : u32 = pc
+out reg retired : bit = 0
+out reg rd_written : bit = 0
+out reg retired_pc : u32 = 0
+out reg retired_instruction : u32 = 0
+out reg rd_value : u32 = 0
+out reg rd_index : u5 = 0
+interface bus : RegBus<32,32>.requester
+```
+
+[Exact declaration](../stdlib/soc/rv32i.zhl#L6) · [Contract and restrictions](stdlib-soc.md)
+
 ## `std.storage.core`
 
 Import: `import std.storage.core`.
@@ -7924,4 +8041,4 @@ module Xc7z030TargetLibrary
 
 [Exact declaration](../stdlib/target/xilinx/xc7z030.zhl#L19) · [Contract and restrictions](../docs/target-platform-architecture-description.md)
 
-Inventory: 102 source namespaces; 549 top-level declarations.
+Inventory: 105 source namespaces; 555 top-level declarations.

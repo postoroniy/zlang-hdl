@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import struct
 
+from zlang.export_liberty import cell_power_contract
 from zlang.export_profile import ProjectExportError, sha256, table, text
 from zlang.export_formats.ihp_cmos5l import (
     FLOORPLAN_SHA256,
@@ -95,8 +96,7 @@ def _view_contract(cell, views, power):
     if size is None or min(float(size[1]), float(size[2])) <= 0:
         raise ProjectExportError("SRAM LEF has no positive dimensions")
     lef_pins = set(re.findall(r"\bPIN\s+(\S+)", macro[1]))
-    if re.search(rf'\bcell\s*\(\s*"?{name}"?\s*\)', liberty) is None:
-        raise ProjectExportError("Liberty does not name the declared SRAM cell")
+    lib_supplies, pvt = cell_power_contract(liberty, cell)
     cdl = re.sub(r"\n\s*\+", " ", cdl)
     subckt = re.search(rf"(?im)^\s*\.subckt\s+{name}\s+([^\n]+)", cdl)
     if subckt is None or cell not in _gds_cells(views["gds"]):
@@ -117,17 +117,13 @@ def _view_contract(cell, views, power):
         supply_pins.update(pins)
     if not supply_pins <= lef_pins or not supply_pins <= cdl_pins:
         raise ProjectExportError("declared power pin is missing from LEF/CDL")
-    for pin in supply_pins:
-        if re.search(rf'\bpg_pin\s*\(\s*"?{re.escape(pin)}"?\s*\)', liberty) is None:
-            raise ProjectExportError("declared power pin is missing from Liberty")
     lef_supplies = set()
     for pin, body in re.findall(
         r"\bPIN\s+(\S+)\s+(.*?)\bEND\s+\1(?:\s|$)", macro[1], re.S
     ):
         if re.search(r"\bUSE\s+(?:POWER|GROUND)\s*;", body):
             lef_supplies.add(pin)
-    lib_supplies = set(re.findall(r'\bpg_pin\s*\(\s*"?([^"\s)]+)"?\s*\)', liberty))
-    if lef_supplies != supply_pins or lib_supplies != supply_pins:
+    if lef_supplies != supply_pins or set(lib_supplies) != supply_pins:
         raise ProjectExportError(
             "physical power contract must cover every LEF/Liberty supply pin"
         )
@@ -142,26 +138,14 @@ def _view_contract(cell, views, power):
             lef_pin = re.search(
                 rf"\bPIN\s+{escaped}\s+(.*?)\bEND\s+{escaped}(?:\s|$)", macro[1], re.S
             )
-            lib_pin = re.search(
-                rf'\bpg_pin\s*\(\s*"?{escaped}"?\s*\)\s*\{{([^{{}}]*)\}}', liberty, re.S
-            )
             if (
                 lef_pin is None
                 or re.search(rf"\bUSE\s+{use}\s*;", lef_pin[1]) is None
-                or lib_pin is None
-                or re.search(rf"\bpg_type\s*:\s*{pg_type}\s*;", lib_pin[1]) is None
+                or lib_supplies[pin] != pg_type
             ):
                 raise ProjectExportError(
                     "macro power/ground polarity differs from its views"
                 )
-    pvt = {}
-    for key in ("nom_process", "nom_voltage", "nom_temperature"):
-        match = re.search(rf"\b{key}\s*:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*;", liberty)
-        if match is None:
-            raise ProjectExportError("Liberty requires explicit nominal PVT attributes")
-        pvt[key] = _number(float(match[1]))
-    if min(pvt["nom_process"], pvt["nom_voltage"]) <= 0:
-        raise ProjectExportError("invalid Liberty process/voltage")
     return float(size[1]), float(size[2]), pvt
 
 

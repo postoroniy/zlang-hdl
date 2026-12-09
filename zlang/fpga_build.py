@@ -7,6 +7,7 @@ import re
 import subprocess
 import time
 
+from zlang.backend.companions import publish_companion_bundle, validate_published_companions
 from zlang.backend.systemverilog import emit_target_artifact
 from zlang.common import stable_digest
 from zlang.common.subprocess import run_bounded_process, subprocess_text
@@ -33,7 +34,8 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
                output: Path, top: str | None = None,
                assignments: dict[str, str] | None = None, seed: int = 1,
                architecture: str | None = None, architecture_mode: str | None = None,
-               target_evidence_policy: str | None = None, self_test_wrapper: bool = False) -> dict:
+               target_evidence_policy: str | None = None, self_test_wrapper: bool = False,
+               adapt_reset: bool = False) -> dict:
     """Compile, synthesize, route and pack one exact board configuration.
 
     No cache, timing-ignore, unconstrained-pin or fallback route is permitted.
@@ -43,10 +45,14 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
     source, output = Path(source).resolve(), Path(output).absolute()
     if type(seed) is not int or not 0 <= seed <= 2**31 - 1:
         raise FpgaBuildError('invalid deterministic route seed')
+    if adapt_reset and self_test_wrapper:
+        raise FpgaBuildError('reset adapter and self-test fixture are mutually exclusive')
     if output.exists() or output.is_symlink():
         raise FpgaBuildError('FPGA output directory must be fresh')
     output.mkdir(parents=True)
-    policy_files = ('fpga_build.py', 'fpga_boards.py', 'fpga_reports.py', 'fpga_toolchain.py', 'common/files.py', 'common/subprocess.py', 'fpga_probe.py', 'target_fpga_bindings.py', 'target_mapping_storage.py', 'target_mapping_fir.py', 'backend/systemverilog/fpga_dsp.py', 'backend/systemverilog/fpga_primitives.py', 'backend/systemverilog/fpga_scalar_primitives.py', 'target_capabilities.py')
+    policy_files = ('fpga_build.py', 'fpga_boards.py', 'fpga_reports.py', 'fpga_toolchain.py', 'common/files.py', 'common/subprocess.py', 'backend/companions.py', 'backend/publication.py', 'fpga_probe.py', 'target_fpga_bindings.py', 'target_mapping_storage.py', 'target_mapping_fir.py', 'backend/systemverilog/fpga_dsp.py', 'backend/systemverilog/fpga_primitives.py', 'backend/systemverilog/fpga_scalar_primitives.py', 'target_capabilities.py')
+    if adapt_reset:
+        policy_files += ('fpga_reset_adapter.py',)
     receipt = {'schema': 'zlang-fpga-build-v1', 'recipe': RECIPE, 'state': 'running',
                'board': board, 'stages': [], 'hardware': 'UNKNOWN',
                'vendor_gowin_eda': 'UNKNOWN', 'seed': seed,
@@ -58,6 +64,8 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
         _write(output / 'receipt.json', receipt)
 
     def run(stage, args, expected):
+        if artifact.companions:
+            validate_published_companions(artifact.companions, output)
         record = {'name': stage, 'argv': args, 'state': 'running'}
         receipt['stages'].append(record)
         save()
@@ -114,8 +122,23 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
             receipt['board_wrapper'] = {'sha256': file_digest(output / 'board-wrapper.sv'),
                                       'module': physical_top,
                                       'measurement_scope': 'core plus stimulus/checksum fixture; not isolated core QoR'}
+        if adapt_reset:
+            from zlang.fpga_reset_adapter import adapt_board_reset
+            pin_module, pin_artifact, wrapper = adapt_board_reset(result.ir, artifact, config)
+            (output / 'board-wrapper.sv').write_text(wrapper)
+            physical_top = pin_artifact.module
+            rtl_files.append('board-wrapper.sv')
+            receipt['board_wrapper'] = {'sha256': file_digest(output / 'board-wrapper.sv'),
+                                        'module': physical_top,
+                                        'purpose': 'synchronous active-high core reset from active-low board input'}
+            if config.get('synchronize_reset_release', False):
+                receipt['board_wrapper']['reset_release_cycles'] = 2
         pins = board_constraints(pin_module, pin_artifact, definition, assignments)
         (output / 'dut.sv').write_text(artifact.text)
+        if artifact.companions:
+            publish_companion_bundle(artifact.companions, output)
+            receipt['rom_companions'] = {image.logical_path: image.file_hash
+                                         for image in artifact.companions}
         (output / 'backend.json').write_text(artifact.to_json() + '\n')
         _write(output / 'constraints.json', pins)
         (output / ('pins.' + pins['pin_format'])).write_text(pins['pin_text'])
@@ -132,6 +155,8 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
         if not result.implementation_graph.is_generic:
             model_artifact = emit_target_artifact(result.ir, result.implementation_graph,
                             simulation_model=True, selected_ir_identity=result.selected_ir_identity)
+            if model_artifact.companions != artifact.companions:
+                raise FpgaBuildError('RTL and simulation model ROM images differ')
             (output / 'dut-model.sv').write_text(model_artifact.text)
             receipt['lint_model_sha256'] = file_digest(output / 'dut-model.sv')
             lint_files[0] = 'dut-model.sv'
@@ -175,6 +200,8 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
         verify_device_inventory(receipt['routing'], result.target_instance, family)
         run('packing', pack, [bitstream])
         toolchain.verify()
+        if artifact.companions:
+            validate_published_companions(artifact.companions, output)
         if file_digest(source) != receipt['source_sha256']:
             raise FpgaBuildError('source changed during physical build')
         receipt.update(state='packed', bitstream=bitstream,

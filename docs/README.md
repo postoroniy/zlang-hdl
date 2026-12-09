@@ -17,6 +17,9 @@ fourth manual. AI guidance routes to these same sources.
 PDF names. Keep the three PDFs in one folder for offline inter-book links.
 [Previous chapter paths](reference/README.md) are navigation aliases.
 
+Build the [small RegBus SoC](stdlib-soc.md) or try the
+[board and RV32I walkthrough](../examples/soc/README.md).
+
 ## Support and evidence
 
 The [support matrix](syntax-support-matrix.md) and

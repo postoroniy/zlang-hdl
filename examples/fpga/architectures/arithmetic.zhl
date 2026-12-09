@@ -3,127 +3,109 @@
 module Multiply1 {
     clock clk reset rst
     in a,b:s18
-    out y:s36
-    y=pipeline(1) { a*b }
+    out y:s36 = pipeline(1) { a*b }
 }
 
 module Multiply2 {
     clock clk reset rst
     in a,b:s18
-    out y:s36
-    y=pipeline(2) { a*b }
+    out y:s36 = pipeline(2) { a*b }
 }
 
 module Multiply3 {
     clock clk reset rst
     in a,b:s18
-    out y:s36
-    y=pipeline(3) { a*b }
+    out y:s36 = pipeline(3) { a*b }
 }
 
 module UnsignedMultiply1 {
     clock clk reset rst
     in a,b:u18
-    out y:u36
-    y=pipeline(1) { a*b }
+    out y:u36 = pipeline(1) { a*b }
 }
 
 module UnsignedMultiply2 {
     clock clk reset rst
     in a,b:u18
-    out y:u36
-    y=pipeline(2) { a*b }
+    out y:u36 = pipeline(2) { a*b }
 }
 
 module UnsignedMultiply3 {
     clock clk reset rst
     in a,b:u18
-    out y:u36
-    y=pipeline(3) { a*b }
+    out y:u36 = pipeline(3) { a*b }
 }
 
 module MultiplyAdd1 {
     clock clk reset rst
     in a,b:s18 in c:s53
-    out y:s54
-    y=pipeline(1) { a*b+c }
+    out y:s54 = pipeline(1) { a*b+c }
 }
 
 module MultiplyAdd2 {
     clock clk reset rst
     in a,b:s18 in c:s53
-    out y:s54
-    y=pipeline(2) { a*b+c }
+    out y:s54 = pipeline(2) { a*b+c }
 }
 
 module MultiplyAdd3 {
     clock clk reset rst
     in a,b:s18 in c:s53
-    out y:s54
-    y=pipeline(3) { a*b+c }
+    out y:s54 = pipeline(3) { a*b+c }
 }
 
 module PreaddMultiply1 {
     clock clk reset rst
     in a,d:s17 in b:s18
-    out y:s36
-    y=pipeline(1) { (a+d)*b }
+    out y:s36 = pipeline(1) { (a+d)*b }
 }
 
 module PreaddMultiply2 {
     clock clk reset rst
     in a,d:s17 in b:s18
-    out y:s36
-    y=pipeline(2) { (a+d)*b }
+    out y:s36 = pipeline(2) { (a+d)*b }
 }
 
 module PreaddMultiply3 {
     clock clk reset rst
     in a,d:s17 in b:s18
-    out y:s36
-    y=pipeline(3) { (a+d)*b }
+    out y:s36 = pipeline(3) { (a+d)*b }
 }
 
 module SignedReduction1 {
     clock clk reset rst
     in a,b,c,d:s18
-    out y:s37
-    y=pipeline(1) { a*b-c*d }
+    out y:s37 = pipeline(1) { a*b-c*d }
 }
 
 module SignedReduction2 {
     clock clk reset rst
     in a,b,c,d:s18
-    out y:s37
-    y=pipeline(2) { a*b-c*d }
+    out y:s37 = pipeline(2) { a*b-c*d }
 }
 
 module SignedReduction3 {
     clock clk reset rst
     in a,b,c,d:s18
-    out y:s37
-    y=pipeline(3) { a*b-c*d }
+    out y:s37 = pipeline(3) { a*b-c*d }
 }
 
 module Reduction41 {
     clock clk reset rst
     in a,b,c,d,e,f,g,h:s8
-    out y:s19
-    y=pipeline(1) { ((a*b+c*d)+e*f)+g*h }
+    out y:s19 = pipeline(1) { ((a*b+c*d)+e*f)+g*h }
 }
 
 module Reduction42 {
     clock clk reset rst
     in a,b,c,d,e,f,g,h:s8
-    out y:s19
-    y=pipeline(2) { ((a*b+c*d)+e*f)+g*h }
+    out y:s19 = pipeline(2) { ((a*b+c*d)+e*f)+g*h }
 }
 
 module Reduction43 {
     clock clk reset rst
     in a,b,c,d,e,f,g,h:s8
-    out y:s19
-    y=pipeline(3) { ((a*b+c*d)+e*f)+g*h }
+    out y:s19 = pipeline(3) { ((a*b+c*d)+e*f)+g*h }
 }
 
 struct ProductBundle1 { sum:s8 mirror:s8 }

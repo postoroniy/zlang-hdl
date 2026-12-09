@@ -114,6 +114,15 @@ new RAM semantics or mapping admission. An executable semantic model remains
 required by those public mappings. Physical HDL can contain a macro black box;
 that declaration does not establish functional equivalence.
 
+Exported HDL must be self-contained. The initial format rejects `include`
+directives and file/system operations such as `$readmemh`, `$readmemb` and
+`$fopen`, including those in macro definitions or inactive branches. Macro token
+pasting is also outside this bounded admission because it can construct a hidden
+dependency. Comments, quoted messages, ordinary local macros and declared black
+boxes remain supported. Inline required definitions and constant initialization
+in the project's locked HDL sources; export does not resolve ambient files or
+silently copy unpinned dependencies.
+
 When mappings are emitted, the selected export table must additionally contain:
 
 ```toml
@@ -178,7 +187,10 @@ Checks include:
 - Asset digests and paths confined to their declared roots. In-root PDK
   symlinks are allowed; path escapes are rejected.
 - Named cells in LEF/Liberty/GDS/CDL, positive LEF dimensions and declared
-  supply pins. These bounded inspections do not replace foundry view validation,
+  supply pins. Liberty supplies and their polarities belong to the unique
+  selected cell; nominal PVT belongs to its enclosing library. Unrelated cells
+  cannot supply missing pins or introduce extra ones into that contract. These
+  bounded inspections do not replace foundry view validation,
   extraction, LVS or DRC.
 - The exact official DEF for the selected tile, finite coordinates, N/FS
   orientation, outline bounds and nonoverlapping macro placements.
@@ -214,9 +226,10 @@ ambient `yosys` or modified installation is not substituted. The actual Yosys
 child retains a 30-second deadline and the existing bounded cleanup owner.
 
 The synthesis gate performs HDL elaboration, process/memory lowering and an
-exact hierarchical cell-path/type comparison. It rejects lost, extra, replaced
-and undeclared opaque macros. It does not run technology mapping of standard
-cells, placement, routing, timing signoff or hardware programming.
+exact hierarchical cell-path/type comparison. Yosys `check -assert` rejects
+structural errors, including undriven signals; declared macro black boxes remain
+allowed. The gate also rejects lost, extra, replaced and undeclared opaque
+macros. It does not run technology mapping of standard cells, placement, routing, timing signoff or hardware programming.
 
 ## Products and evidence levels
 
@@ -234,8 +247,9 @@ rights and notices for any supplied physical assets permit their intended use.
 
 Receipts retain compiler source identity, source/dependency hashes, selected IR,
 artifact and output hashes, typed mapped instances, declared macros and actual
-tool/stage results. Physical equivalence remains `UNVERIFIED`; routing,
-signoff, PDN and hardware executions are recorded separately as not run.
+tool/stage results. Launch failures retain logs and terminal synthesis status;
+failed attempts never remain `RUNNING`. Physical equivalence remains
+`UNVERIFIED`; routing, signoff, PDN and hardware executions are recorded separately as not run.
 
 Synthetic regressions cover one-cycle 1RW old-collision memory. They do not
 qualify a foundry SRAM, a 2RW configuration or every mapping shape accepted by

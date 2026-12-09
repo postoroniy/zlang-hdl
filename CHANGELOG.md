@@ -11,6 +11,16 @@ incompatible input explicitly.
 
 ## Unreleased
 
+- Add a single-clock RegBus SoC kit with initialized ROM, byte-write SRAM,
+  GPIO, timer and an explicit unmapped-address response.
+- Add a source-authored RV32I demo with ROM boot, an SRAM byte-lane test and
+  a paced UART register console on BRS-100.
+- Preserve initialized ROM sidecars in FPGA bitstream builds. Use the
+  revision-specific BRS-100 and OrangeCrab r0.2 electrical constraints and
+  synchronized reset release with `--adapt-reset`.
+- Shorten selected ZLang examples and stdlib bindings with grouped declarations,
+  inline outputs and concise connections.
+
 - Align merged Z3 5.4.2, Playwright 1.65.2 and TextMate 9.4.0 dependencies
   with their audited toolchain pins; preserve strict mismatch checks.
 - Verify overlapping Dependabot squash changes against their exact clean

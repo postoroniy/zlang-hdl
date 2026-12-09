@@ -15,8 +15,10 @@ change simulation semantics, program a board, or create another mapping planner.
 | `orangecrab-r0.2.1-25f` | LFE5U-25F-8MG285C, csfBGA285 | 48 MHz | A9 / J17 / K4 |
 | `orangecrab-r0.2.1-85f` | LFE5U-85F-8MG285, csfBGA285 | 48 MHz | A9 / J17 / K4 |
 
-These minimal pin sets use LVCMOS33 and a pulled-up reset button. The input
-`rst_n` contract is synchronous active-low reset. Mechanical button debounce
+The input `rst_n` contract is synchronous active-low reset. Most pins use
+LVCMOS33. BRS-100 r1.0 S2 and LED use LVCMOS18. On OrangeCrab r0.2/25F,
+the J17 button has an external 1.35 V pull-up and uses `SSTL135_I` with no
+internal pull-up. Mechanical button debounce
 and external reset-release conditioning are not inserted. The counter examples
 are demonstrations, not a board reset-safety qualification.
 
@@ -76,6 +78,22 @@ requires a complete map. Unknown pins, direction mismatches, duplicate pads,
 wrong reset contracts and incomplete maps fail closed. Additional unreviewed
 header pins are deliberately unavailable in v1.
 
+Use `--adapt-reset` when a single-clock core has a synchronous active-high
+reset and scalar top-level I/O. It adds a board wrapper that inverts the
+synchronous active-low board reset and uses the same reviewed pin validation.
+The BRS-100 r1.0 profile also supports its onboard UART RX/TX on pads 18/17.
+S2 on pad 3 and the active-low user LED on pad 16 use LVCMOS18.
+The oscillator and UART use LVCMOS33. With `--adapt-reset`, BRS-100
+uses asynchronous assertion and two-clock synchronized release before
+driving the core's synchronous reset. The OrangeCrab r0.2 profile uses the
+same reset-release adapter. The [SoC demo](stdlib-soc.md) uses the BRS UART
+for live register access with 1 ms byte spacing.
+
+Initialized ROMs publish their compiler-owned `.mem` companion files into the
+OSS build workspace. The receipt records the filename and SHA-256 for each
+image. The build checks those hashes before external stages and before marking
+the bitstream packed.
+
 Gowin OSS uses `synth_gowin -family gw1n`, nextpnr-himbaechel with the exact
 order code and `family=GW1N-9C`, then Apicula `gowin_pack`.
 Lattice ECP5 uses `synth_ecp5`, nextpnr-ecp5 with exact density/package/speed, then
@@ -112,6 +130,10 @@ Compile-only, synthesized, routed, packed and hardware-tested support are
 separate states. The [qualification reference](fpga-target-integration-report.md)
 lists the completed level for each board profile and the separate hardware
 acceptance requirements.
+
+For a firmware boot workflow, build the [RV32I demo](stdlib-soc.md#boot-the-rv32i-example).
+The three board recipes use the same ROM producer. The BRS and OrangeCrab
+tops report boot, failure and success with distinct LED patterns.
 
 ## Programming and unsupported capabilities
 

@@ -1,0 +1,392 @@
+{
+  "reference": "Sail RISC-V Model 0.16",
+  "source_sha256": "b540292f4a5fca008984a445d66d3c1ebfd35832da5bb66c8465a6885dc39c12",
+  "binary_sha256": "1615e2d3c23db13d2942c06d41aa92e8994e603160a6771ab341dd042804f871",
+  "rows": [
+    {
+      "pc": "0x80000000",
+      "instruction": "0x800000B7",
+      "assembly": "lui x1, -0x80000",
+      "rd": [
+        1,
+        "0x80000000"
+      ]
+    },
+    {
+      "pc": "0x80000004",
+      "instruction": "0x00000117",
+      "assembly": "auipc x2, 0x0",
+      "rd": [
+        2,
+        "0x80000004"
+      ]
+    },
+    {
+      "pc": "0x80000008",
+      "instruction": "0xF8000213",
+      "assembly": "addi x4, x0, -0x80",
+      "rd": [
+        4,
+        "0xFFFFFF80"
+      ]
+    },
+    {
+      "pc": "0x8000000C",
+      "instruction": "0x1040A023",
+      "assembly": "sw x4, 0x100(x1)",
+      "memory": [
+        "W",
+        "0x080000100",
+        "0xFFFFFF80"
+      ]
+    },
+    {
+      "pc": "0x80000010",
+      "instruction": "0x10008283",
+      "assembly": "lb x5, 0x100(x1)",
+      "memory": [
+        "R",
+        "0x080000100",
+        "0x80"
+      ],
+      "rd": [
+        5,
+        "0xFFFFFF80"
+      ]
+    },
+    {
+      "pc": "0x80000014",
+      "instruction": "0x1000C303",
+      "assembly": "lbu x6, 0x100(x1)",
+      "memory": [
+        "R",
+        "0x080000100",
+        "0x80"
+      ],
+      "rd": [
+        6,
+        "0x00000080"
+      ]
+    },
+    {
+      "pc": "0x80000018",
+      "instruction": "0x10009383",
+      "assembly": "lh x7, 0x100(x1)",
+      "memory": [
+        "R",
+        "0x080000100",
+        "0xFF80"
+      ],
+      "rd": [
+        7,
+        "0xFFFFFF80"
+      ]
+    },
+    {
+      "pc": "0x8000001C",
+      "instruction": "0x1000D403",
+      "assembly": "lhu x8, 0x100(x1)",
+      "memory": [
+        "R",
+        "0x080000100",
+        "0xFF80"
+      ],
+      "rd": [
+        8,
+        "0x0000FF80"
+      ]
+    },
+    {
+      "pc": "0x80000020",
+      "instruction": "0x1000A483",
+      "assembly": "lw x9, 0x100(x1)",
+      "memory": [
+        "R",
+        "0x080000100",
+        "0xFFFFFF80"
+      ],
+      "rd": [
+        9,
+        "0xFFFFFF80"
+      ]
+    },
+    {
+      "pc": "0x80000024",
+      "instruction": "0x100080A3",
+      "assembly": "sb x0, 0x101(x1)",
+      "memory": [
+        "W",
+        "0x080000101",
+        "0x00"
+      ]
+    },
+    {
+      "pc": "0x80000028",
+      "instruction": "0x10609123",
+      "assembly": "sh x6, 0x102(x1)",
+      "memory": [
+        "W",
+        "0x080000102",
+        "0x0080"
+      ]
+    },
+    {
+      "pc": "0x8000002C",
+      "instruction": "0x1000A503",
+      "assembly": "lw x10, 0x100(x1)",
+      "memory": [
+        "R",
+        "0x080000100",
+        "0x00800080"
+      ],
+      "rd": [
+        10,
+        "0x00800080"
+      ]
+    },
+    {
+      "pc": "0x80000030",
+      "instruction": "0x00100013",
+      "assembly": "addi x0, x0, 0x1"
+    },
+    {
+      "pc": "0x80000034",
+      "instruction": "0x01F00593",
+      "assembly": "addi x11, x0, 0x1f",
+      "rd": [
+        11,
+        "0x0000001F"
+      ]
+    },
+    {
+      "pc": "0x80000038",
+      "instruction": "0x00658633",
+      "assembly": "add x12, x11, x6",
+      "rd": [
+        12,
+        "0x0000009F"
+      ]
+    },
+    {
+      "pc": "0x8000003C",
+      "instruction": "0x406606B3",
+      "assembly": "sub x13, x12, x6",
+      "rd": [
+        13,
+        "0x0000001F"
+      ]
+    },
+    {
+      "pc": "0x80000040",
+      "instruction": "0x00B69733",
+      "assembly": "sll x14, x13, x11",
+      "rd": [
+        14,
+        "0x80000000"
+      ]
+    },
+    {
+      "pc": "0x80000044",
+      "instruction": "0x00D727B3",
+      "assembly": "slt x15, x14, x13",
+      "rd": [
+        15,
+        "0x00000001"
+      ]
+    },
+    {
+      "pc": "0x80000048",
+      "instruction": "0x00D73833",
+      "assembly": "sltu x16, x14, x13",
+      "rd": [
+        16,
+        "0x00000000"
+      ]
+    },
+    {
+      "pc": "0x8000004C",
+      "instruction": "0x00D748B3",
+      "assembly": "xor x17, x14, x13",
+      "rd": [
+        17,
+        "0x8000001F"
+      ]
+    },
+    {
+      "pc": "0x80000050",
+      "instruction": "0x00B75933",
+      "assembly": "srl x18, x14, x11",
+      "rd": [
+        18,
+        "0x00000001"
+      ]
+    },
+    {
+      "pc": "0x80000054",
+      "instruction": "0x40B759B3",
+      "assembly": "sra x19, x14, x11",
+      "rd": [
+        19,
+        "0xFFFFFFFF"
+      ]
+    },
+    {
+      "pc": "0x80000058",
+      "instruction": "0x00D96A33",
+      "assembly": "or x20, x18, x13",
+      "rd": [
+        20,
+        "0x0000001F"
+      ]
+    },
+    {
+      "pc": "0x8000005C",
+      "instruction": "0x006A7AB3",
+      "assembly": "and x21, x20, x6",
+      "rd": [
+        21,
+        "0x00000000"
+      ]
+    },
+    {
+      "pc": "0x80000060",
+      "instruction": "0x01831B13",
+      "assembly": "slli x22, x6, 0x18",
+      "rd": [
+        22,
+        "0x80000000"
+      ]
+    },
+    {
+      "pc": "0x80000064",
+      "instruction": "0x000B2B93",
+      "assembly": "slti x23, x22, 0x0",
+      "rd": [
+        23,
+        "0x00000001"
+      ]
+    },
+    {
+      "pc": "0x80000068",
+      "instruction": "0xFFFB3C13",
+      "assembly": "sltiu x24, x22, -0x1",
+      "rd": [
+        24,
+        "0x00000001"
+      ]
+    },
+    {
+      "pc": "0x8000006C",
+      "instruction": "0xFFFB4C93",
+      "assembly": "xori x25, x22, -0x1",
+      "rd": [
+        25,
+        "0x7FFFFFFF"
+      ]
+    },
+    {
+      "pc": "0x80000070",
+      "instruction": "0x018B5D13",
+      "assembly": "srli x26, x22, 0x18",
+      "rd": [
+        26,
+        "0x00000080"
+      ]
+    },
+    {
+      "pc": "0x80000074",
+      "instruction": "0x418B5D93",
+      "assembly": "srai x27, x22, 0x18",
+      "rd": [
+        27,
+        "0xFFFFFF80"
+      ]
+    },
+    {
+      "pc": "0x80000078",
+      "instruction": "0x003D6E13",
+      "assembly": "ori x28, x26, 0x3",
+      "rd": [
+        28,
+        "0x00000083"
+      ]
+    },
+    {
+      "pc": "0x8000007C",
+      "instruction": "0x003E7E93",
+      "assembly": "andi x29, x28, 0x3",
+      "rd": [
+        29,
+        "0x00000003"
+      ]
+    },
+    {
+      "pc": "0x80000080",
+      "instruction": "0x000E8463",
+      "assembly": "beq x29, x0, 0x8"
+    },
+    {
+      "pc": "0x80000084",
+      "instruction": "0x000E9463",
+      "assembly": "bne x29, x0, 0x8"
+    },
+    {
+      "pc": "0x8000008C",
+      "instruction": "0x000B4463",
+      "assembly": "blt x22, x0, 0x8"
+    },
+    {
+      "pc": "0x80000094",
+      "instruction": "0x01605463",
+      "assembly": "bge x0, x22, 0x8"
+    },
+    {
+      "pc": "0x8000009C",
+      "instruction": "0x01606463",
+      "assembly": "bltu x0, x22, 0x8"
+    },
+    {
+      "pc": "0x800000A4",
+      "instruction": "0x000B7463",
+      "assembly": "bgeu x22, x0, 0x8"
+    },
+    {
+      "pc": "0x800000AC",
+      "instruction": "0x00800F6F",
+      "assembly": "jal x30, 0x8",
+      "rd": [
+        30,
+        "0x800000B0"
+      ]
+    },
+    {
+      "pc": "0x800000B4",
+      "instruction": "0x00000F97",
+      "assembly": "auipc x31, 0x0",
+      "rd": [
+        31,
+        "0x800000B4"
+      ]
+    },
+    {
+      "pc": "0x800000B8",
+      "instruction": "0x00DF81E7",
+      "assembly": "jalr x3, 0xd(x31)",
+      "rd": [
+        3,
+        "0x800000BC"
+      ]
+    },
+    {
+      "pc": "0x800000C0",
+      "instruction": "0x0FF0000F",
+      "assembly": "fence iorw, iorw"
+    },
+    {
+      "pc": "0x800000C4",
+      "instruction": "0x00100073",
+      "assembly": "ebreak",
+      "trap": 3
+    }
+  ]
+}

@@ -184,6 +184,13 @@ def export_project(
             check_synthesis(output, receipt, Path(toolchain_manifest))
         return receipt
     except Exception as error:
+        if receipt["synthesis"] == "RUNNING":
+            receipt["synthesis"] = (
+                "UNAVAILABLE" if isinstance(error, FileNotFoundError) else "ERROR"
+            )
+        for stage in receipt["stages"]:
+            if stage["state"] == "running":
+                stage.update(state="error", returncode=None)
         receipt.update(
             state="unavailable" if isinstance(error, FileNotFoundError) else "failed",
             error={"type": type(error).__name__, "message": str(error)},

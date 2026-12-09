@@ -1,0 +1,50 @@
+import std.bus.reg
+import std.peripheral.regbus
+
+// Compose regions in address order or decode priority order. Each stage holds
+// its decision until response retirement, even if the requester changes address.
+module SocRegRegion32<BASE,SIZE>
+where BASE >= 0 && SIZE >= 4 && is_power_of_two(SIZE) &&
+      BASE % SIZE == 0 && BASE + SIZE <= 0x100000000 {
+    clock clk reset rst
+    in reset_active : bit
+    interface upstream : RegBus<32,32>.responder
+    interface region : RegBus<32,32>.requester
+    interface next_region : RegBus<32,32>.requester
+
+    reg pending : bit = 0
+    reg region_selected : bit = 0
+    address = upstream.request.payload.addr
+    hit = (address >= BASE) & (address < BASE + SIZE)
+    can_request = ~reset_active & ~pending
+    can_respond = ~reset_active & pending
+
+    upstream.request.ready = can_request & (hit ? region.request.ready : next_region.request.ready)
+    region.request.valid = can_request & hit & upstream.request.valid
+    next_region.request.valid = can_request & ~hit & upstream.request.valid
+    region.request.payload = upstream.request.payload with {addr=truncate<32>(address - BASE)}
+    next_region.request.payload = upstream.request.payload
+
+    upstream.response.valid = can_respond &
+        (region_selected ? region.response.valid : next_region.response.valid)
+    upstream.response.payload = region_selected ? region.response.payload : next_region.response.payload
+    region.response.ready = can_respond & region_selected & upstream.response.ready
+    next_region.response.ready = can_respond & ~region_selected & upstream.response.ready
+
+    when upstream.request.transfer { pending <- 1 region_selected <- hit }
+    else when upstream.response.transfer { pending <- 0 }
+}
+
+// Close the address chain with an explicit error response for a decode miss.
+module SocRegUnmapped32 {
+    clock clk reset rst
+    in reset_active : bit
+    interface regbus : RegBus<32,32>.responder
+    port : BasicPeripheralTarget32 {reset_active read_value=0 error=1}
+    port.request.payload = regbus.request.payload
+    port.request.valid = regbus.request.valid
+    regbus.request.ready = port.request.ready
+    regbus.response.payload = port.response.payload
+    regbus.response.valid = port.response.valid
+    port.response.ready = regbus.response.ready
+}

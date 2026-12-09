@@ -350,3 +350,19 @@ Issue IDs below link to regressions present and passing at a24. The final table 
 | ID | Status | Scope and regression |
 | --- | --- | --- |
 | PROJECT-EXPORT-SRAM-TOPOLOGY | `[fixed]` | The new public project exporter derives mapping occurrences from typed hierarchy and shared physical naming. Expected SRAM instances are declared explicitly, without application-specific module names, engine counts or bank-count formulas. Exact macro paths/cells are checked separately after synthesis. Synthetic controls cover 0/1/2/3/5 instances, distinct memory types, a physical wrapper, wrong dimensions, stale views, missing/extra cells and invalid placement. This is a new source-checkout capability, not a finding or update to the published a24 files. [Export contract](docs/project-export.md). |
+| EXPORT-HDL-DEPS | `[fixed]` | Project export now rejects implicit HDL includes, file/system operations and token pasting before publishing prepared products. Previously an untracked include could change synthesized behavior with the same locked inputs and artifact hash. The initial format requires self-contained locked HDL; no ambient dependency resolver is added. |
+| EXPORT-SYNTH-CHECK | `[fixed]` | Optional export synthesis uses Yosys `check -assert`: undriven executable macro outputs fail with retained logs. Declared SRAM black boxes still pass topology admission; physical equivalence remains unverified. The synthesis deadline remains 30 seconds. |
+| EXPORT-LIBERTY-SCOPE | `[fixed]` | SRAM power validation uses one unique selected Liberty cell and its owning library PVT. Missing supplies cannot be borrowed from another cell, and unrelated supplies no longer cause false rejection. Duplicate cells, pins and required PVT attributes fail. |
+| EXPORT-TERMINAL-STATE | `[fixed]` | Synthesis launch errors retain terminal `UNAVAILABLE`/`ERROR` status and logs instead of leaving `synthesis=RUNNING` in the failed export receipt. Timeout and structural-error outcomes remain distinct. |
+
+## Combinational loop checks (9 December 2026)
+
+| ID | Status | Scope and regression |
+| --- | --- | --- |
+| COMB-ELASTIC-READY | `[fixed]` | Elastic input ready depends on output ready under global stall and retire/reload. The hierarchy checker now follows this edge through locals, nested links and latency-zero RAM. The same RAM path with a registered read remains legal. [Regression](tests/integration/test_temporal_shared_arithmetic.py). |
+| COMB-PROTOCOL-LOCAL | `[fixed]` | The protocol checker follows immutable locals and statically selected payload bits. A self-dependent field is rejected even when its reference is hidden in a local. Register, delay and pipeline edges cut a same-cycle path. [RV regression](tests/semantic/test_hierarchical_async_memory_cycles.py) and [credit regression](tests/semantic/test_credit.py). |
+| COMB-GRAPH-DEPTH | `[fixed]` | A legal chain of 1,100 child outputs and a ring of the same size both exceeded the recursive checker's Python stack. The iterative walk accepts the chain and diagnoses the ring with a closed path. [Regression](tests/semantic/test_hierarchical_async_memory_cycles.py). |
+
+The compiler checks logic described in ZLang, including a ZLang model used by a
+project mapping. The selected external HDL implementation retains its own
+qualification requirements.

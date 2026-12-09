@@ -582,3 +582,181 @@ def test_literal_dot_in_verilog_instance_is_not_a_hierarchy_separator():
         }
     }
     assert validate_synthesis_topology(nested, "Top", expected)["count"] == 1
+
+
+@pytest.mark.parametrize(
+    "dependency", ["include", "readmem", "macro_readmem", "inactive", "paste"]
+)
+def test_export_refuses_unbound_hdl_dependencies_before_publication(
+    tmp_path, dependency
+):
+    source, project = _project(tmp_path, banks=1)
+    pdk, _ = _physical(tmp_path, project, 1)
+    external = tmp_path / "unlocked.svh"
+    external.write_text("// untracked dependency\n")
+    prefix = {
+        "include": f'`include "{external}"\n',
+        "readmem": "",
+        "macro_readmem": "`define LOAD_MEM $readmemh\n",
+        "inactive": f'`ifdef NOT_DEFINED\n`include "{external}"\n`endif\n',
+        "paste": "`define JOIN(a,b) a``b\n",
+    }[dependency]
+    rtl = MACRO
+    if dependency in {"readmem", "macro_readmem"}:
+        operation = "$readmemh" if dependency == "readmem" else "`LOAD_MEM"
+        rtl = rtl.replace(
+            "integer i;", f'integer i; initial {operation}("{external}",cells);'
+        )
+    (tmp_path / "rtl/ram.sv").write_text(prefix + rtl)
+    update_project_lock(project)
+    for attempt in (1, 2):
+        external.write_text(f"// changed dependency {attempt}\n")
+        output = tmp_path / f"out{attempt}"
+        with pytest.raises(ProjectExportError, match="self-contained HDL"):
+            export_project(
+                source, project=project, profile="asic", pdk_root=pdk, output=output
+            )
+        receipt = json.loads((output / "receipt.json").read_text())
+        assert receipt["state"] == "failed" and receipt["synthesis"] == "NOT_RUN"
+        assert not (output / "info.yaml").exists()
+        assert not (output / "src/project.sv").exists()
+
+
+def test_hdl_dependency_guard_preserves_nonexecutable_text_and_local_macros(tmp_path):
+    from zlang.export_hdl import validate_export_hdl
+
+    validate_export_hdl(r"""
+// `include "missing.svh" and $readmemh("file", words)
+/* $fopen("file"); `include "unused" */
+localparam MESSAGE = "quoted \" `include $readmemh";
+wire \$readmemh ;
+wire ordinary$readmemh;
+`define VALUE d
+`ifdef VALUE
+assign q=`VALUE;
+`endif
+""")
+    source, project = _project(tmp_path, banks=1)
+    pdk, _ = _physical(tmp_path, project, 1)
+    (tmp_path / "rtl/ram.sv").write_text(
+        '// `include "absent"; $readmemh("absent",cells)\n'
+        + "`define WRITE_DATA d\n"
+        + MACRO.replace("cells[a]<=d", "cells[a]<=`WRITE_DATA")
+    )
+    update_project_lock(project)
+    receipt = export_project(
+        source, project=project, profile="asic", pdk_root=pdk, output=tmp_path / "out"
+    )
+    assert receipt["state"] == "prepared"
+
+
+@pytest.mark.parametrize(
+    "variant",
+    [
+        "borrowed",
+        "unrelated",
+        "duplicate_cell",
+        "duplicate_pin",
+        "owning_library",
+        "nested_pvt",
+        "duplicate_pvt",
+        "comments",
+    ],
+)
+def test_liberty_power_is_scoped_to_unique_cell_and_owning_library(tmp_path, variant):
+    source, project = _project(tmp_path, banks=1)
+    pdk, descriptor = _physical(tmp_path, project, 1)
+    lib = pdk / "ram.lib"
+    value = lib.read_text()
+    if variant == "borrowed":
+        value = value.replace(
+            "cell(ExampleRam) {", "cell(ExampleRam) { } cell(Unrelated) {"
+        )
+    elif variant == "unrelated":
+        value = (
+            value[:-1]
+            + ' cell(Unrelated) { pg_pin("AUX!") { pg_type:primary_power; } } }'
+        )
+    elif variant == "duplicate_cell":
+        value = value[:-1] + " cell(ExampleRam) {} }"
+    elif variant == "duplicate_pin":
+        value = value.replace(
+            'pg_pin("VDD!")', 'pg_pin("VDD!") { pg_type:primary_power; } pg_pin("VDD!")'
+        )
+    elif variant == "owning_library":
+        value = (
+            "library(unrelated) { nom_voltage:9; nom_process:2; nom_temperature:99; }\n"
+            + value
+        )
+    elif variant == "nested_pvt":
+        value = value.replace("nom_voltage:1.2;", "").replace(
+            "cell(ExampleRam) {", "cell(ExampleRam) { nom_voltage:1.2;"
+        )
+    elif variant == "duplicate_pvt":
+        value = value.replace("nom_voltage:1.2;", "nom_voltage:1.2; nom_voltage:1.2;")
+    else:
+        value = value.replace(
+            "nom_voltage:1.2;", "nom_voltage:1.2/*comment*/;"
+        ).replace(
+            "cell(ExampleRam) {",
+            '/* cell(ExampleRam) {} */ cell("ExampleRam") { note:"brace } and \\"quote\\"";',
+        )
+    lib.write_text(value)
+    descriptor["macros"]["ram"]["views"]["lib"]["sha256"] = hashlib.sha256(
+        lib.read_bytes()
+    ).hexdigest()
+    _write_descriptor(tmp_path, project, descriptor)
+    output = tmp_path / "out"
+    if variant in {"unrelated", "owning_library", "comments"}:
+        receipt = export_project(
+            source, project=project, profile="asic", pdk_root=pdk, output=output
+        )
+        assert receipt["state"] == "prepared"
+        assert receipt["expected_macros"][0]["pvt"]["nom_voltage"] == 1.2
+    else:
+        with pytest.raises(ProjectExportError, match="Liberty"):
+            export_project(
+                source, project=project, profile="asic", pdk_root=pdk, output=output
+            )
+        assert json.loads((output / "receipt.json").read_text())["state"] == "failed"
+
+
+@pytest.mark.parametrize("failure", ["missing", "permission"])
+def test_synthesis_launch_error_has_terminal_status_and_logs(
+    tmp_path, monkeypatch, failure
+):
+    source, project = _project(tmp_path)
+    import zlang.export_synthesis as stage
+
+    executable = tmp_path / "unavailable-executable"
+    if failure == "permission":
+        executable.write_text("#!/bin/sh\nexit 0\n")
+        executable.chmod(0o644)
+
+    class Tools:
+        def executable(self, name):
+            return executable
+
+        def environment(self, output):
+            return {}
+
+    monkeypatch.setattr(stage, "load_toolchain", lambda path: Tools())
+    manifest = tmp_path / "fixture-toolchain.json"
+    manifest.write_text("{}")
+    output = tmp_path / "out"
+    error = FileNotFoundError if failure == "missing" else PermissionError
+    with pytest.raises(error):
+        export_project(
+            source,
+            project=project,
+            profile="asic",
+            output=output,
+            toolchain_manifest=manifest,
+        )
+    receipt = json.loads((output / "receipt.json").read_text())
+    assert receipt["state"] == ("unavailable" if failure == "missing" else "failed")
+    assert receipt["synthesis"] == ("UNAVAILABLE" if failure == "missing" else "ERROR")
+    assert receipt["stages"][0]["state"] == "error"
+    assert receipt["stages"][0]["timeout_seconds"] == 30
+    assert (output / "synthesis.stdout.log").is_file()
+    assert (output / "synthesis.stderr.log").read_text()

@@ -255,6 +255,14 @@ bursts, and optional USER payloads, but does not claim arbitrary drop-in
 endpoint compliance. Start from its source-owned managers/subordinates and
 preserve every channel's independent handshake.
 
+## RegBus SoC composition
+
+Use the [SoC guide](../../../../docs/stdlib-soc.md) for regions, initialized
+ROM, byte-write SRAM and RV32I. Compose requester and responder roles with
+arrows. A region keeps its selection until the response is consumed.
+A `with {addr=...}` update copies the remaining fields, including byte
+strobes. Preserve word alignment, local offsets and backpressure.
+
 ## Fail closed
 
 - Do not infer a cast, resize, quantization, protocol adapter, buffer, or CDC.

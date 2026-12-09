@@ -1,9 +1,6 @@
 module RuleCounter {
-  clock clk
-  reset rst
-
-  in increment: bit
-  in clear: bit
+  clock clk reset rst
+  in increment, clear: bit
   out count_out: u8
 
   reg count: u8 = 0
