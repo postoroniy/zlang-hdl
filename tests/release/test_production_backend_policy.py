@@ -44,7 +44,14 @@ def test_public_help_has_no_retired_backend_options(
     help_text = capsys.readouterr().out.lower()
     assert "clash" not in help_text
     assert "--verilog-dir" not in help_text
-    assert "--output" not in help_text
+    # Export owns its output directory; the compile command must still refuse
+    # the retired backend's generic output switch, not hide a valid subcommand.
+    compile_help = help_text.split("subcommands:", 1)[0]
+    assert "--output" not in compile_help
+    with pytest.raises(SystemExit) as rejected:
+        main(("design.zhl", "--output", "legacy-output"))
+    assert rejected.value.code == 2
+    assert "unrecognized arguments: --output" in capsys.readouterr().err
 
 
 def test_release_policy_and_default_ci_have_no_retired_backend_escape_hatch() -> None:

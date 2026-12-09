@@ -12,6 +12,11 @@ from zlang.ir.module import Module
 from zlang.project import ProjectLock, ProjectManifest
 
 
+# Physical leaf names shared by emission and export topology publication.
+EXTERNAL_INSTANCE_NAME = "external_impl"
+MAPPED_MEMORY_INSTANCE_NAME = "mapped_memory"
+
+
 class ExternalMappingError(ValueError):
     """A physical external mapping does not match its typed semantic contract."""
 

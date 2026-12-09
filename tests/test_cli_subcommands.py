@@ -23,6 +23,7 @@ def test_primary_help_discovers_every_installed_utility(
 ) -> None:
     output = _help(["--help"], capsys)
     assert "zlang sim SOURCE" in output
+    assert "zlang export SOURCE" in output
     assert "zlang verify BUNDLE" in output
     assert "zlang lock update" in output
     assert "zlang lsp" in output

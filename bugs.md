@@ -344,3 +344,9 @@ Issue IDs below link to regressions present and passing at a24. The final table 
 | [a16](https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/CHANGELOG.md#L867) | `[fixed]` | Lowering nested pure functional regions could duplicate bodies and exhaust the plan budget. |
 | [a20](https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/CHANGELOG.md#L758) | `[fixed]` | Emitting typed constant subexpressions could redo work for shared expressions in the same DAG. |
 | [a23](https://github.com/postoroniy/zlang-hdl/blob/v0.1.0a24/CHANGELOG.md#L587) | `[fixed]` | Checking a project could blame the top file for an imported error. Lock updates could expose parser tracebacks. |
+
+## Project export (9 December 2026)
+
+| ID | Status | Scope and regression |
+| --- | --- | --- |
+| PROJECT-EXPORT-SRAM-TOPOLOGY | `[fixed]` | The new public project exporter derives mapping occurrences from typed hierarchy and shared physical naming. Expected SRAM instances are declared explicitly, without application-specific module names, engine counts or bank-count formulas. Exact macro paths/cells are checked separately after synthesis. Synthetic controls cover 0/1/2/3/5 instances, distinct memory types, a physical wrapper, wrong dimensions, stale views, missing/extra cells and invalid placement. This is a new source-checkout capability, not a finding or update to the published a24 files. [Export contract](docs/project-export.md). |

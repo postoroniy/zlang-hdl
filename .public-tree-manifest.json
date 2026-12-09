@@ -214,7 +214,7 @@
     {
       "mode": "0644",
       "path": "README.md",
-      "sha256": "532a0dbff95d4a5ec72f1be1086f91acd7630ae921d7fd5d11d2025ed13d32a9"
+      "sha256": "073ea09cbc0117911e22310586ffe229375ffda8fb09f9907b6474ec5629f1df"
     },
     {
       "mode": "0644",
@@ -239,7 +239,7 @@
     {
       "mode": "0664",
       "path": "bugs.md",
-      "sha256": "c8e85c0cb70fd2bdeab7a1332c8c00d45d9b8ae63f1014ae402163d557356dfa"
+      "sha256": "c0cd8fa13546dd9a9c579d780ce801a4531e992c87612d27a1ba7d3254b04dcf"
     },
     {
       "mode": "0644",
@@ -435,6 +435,11 @@
       "mode": "0644",
       "path": "docs/platform-constraint-publication.md",
       "sha256": "3c17113e7b5b87d9c0da0f0b456374c0f4a410a9df60620192a7629d67917d50"
+    },
+    {
+      "mode": "0644",
+      "path": "docs/project-export.md",
+      "sha256": "f12681d3f5d72dc74c7b7452c2840b5daab0286165c798187bfa0f9ed0c875a5"
     },
     {
       "mode": "0644",
@@ -2978,6 +2983,16 @@
     },
     {
       "mode": "0644",
+      "path": "tests/fixtures/tiny_tapeout/NOTICE",
+      "sha256": "1b7a81a282a6c1d53c56d9884b2f413c6613b9c4bba1f1f88491038e8fc8b860"
+    },
+    {
+      "mode": "0644",
+      "path": "tests/fixtures/tiny_tapeout/tt_block_2x2_pgvdd.def",
+      "sha256": "b823a2c21d2fb04d53ca875226631904dc7a5d994560b763780203b07ae4ef01"
+    },
+    {
+      "mode": "0644",
       "path": "tests/fixtures/verification/wifi_verification.zhl",
       "sha256": "9df3e6b572e098d406f46a7f83943289573acf7d8046316f621a101dfb3ec5e8"
     },
@@ -3775,6 +3790,16 @@
       "mode": "0664",
       "path": "tests/integration/test_project_direct_memory.py",
       "sha256": "088a32c58a751bb91da201a2bd6f74c5171640585559bf46d55666cd8e5748fa"
+    },
+    {
+      "mode": "0644",
+      "path": "tests/integration/test_project_export.py",
+      "sha256": "88e34ce854cfaf6fd3b8148bd3f747a2a5e3923426272c121321587ff84e2a4c"
+    },
+    {
+      "mode": "0644",
+      "path": "tests/integration/test_project_export_execution.py",
+      "sha256": "f6b12118a3091aecfa3dac51d9a0d203ef1008dd06f192dcc4e9664be6e1b421"
     },
     {
       "mode": "0644",
@@ -4589,7 +4614,7 @@
     {
       "mode": "0644",
       "path": "tests/release/test_production_backend_policy.py",
-      "sha256": "a990a881cb0fa91b437de96693fdcc7b1fb8e14d4c84a78cc0c3236906d0dd2d"
+      "sha256": "022e61aa18f8514f5c64fc1b79e58ebf6c66891dfdb08512b308d64196466fef"
     },
     {
       "mode": "0644",
@@ -5914,7 +5939,7 @@
     {
       "mode": "0644",
       "path": "tests/test_cli_subcommands.py",
-      "sha256": "6eab4950e385bb40998c5239a442a2bc9da197a63f78f0377136b0f64e029e06"
+      "sha256": "51f1b7c0043812e34885ea83f31852f129460c52812cbe36512f9f8ef8503853"
     },
     {
       "mode": "0644",
@@ -6354,7 +6379,7 @@
     {
       "mode": "0644",
       "path": "zlang/backend/external.py",
-      "sha256": "b8a24124b89080c6333fd599c34dd59018f45f304d5cdff996bec5b62a12e780"
+      "sha256": "27ebe28e4ed099067314398ac1cb0fc617ec0c1838811f4933d5b34e5a592914"
     },
     {
       "mode": "0644",
@@ -6444,7 +6469,7 @@
     {
       "mode": "0664",
       "path": "zlang/backend/systemverilog/emitter.py",
-      "sha256": "b8be6a32984951009e9fb25b504848161455233367e4bc8fc82c0f4d9ee9703a"
+      "sha256": "7571a360dba05c8e6424585792abe424bc6e1ab742ff0fcbaa1544b06a0b11ab"
     },
     {
       "mode": "0644",
@@ -6599,7 +6624,7 @@
     {
       "mode": "0664",
       "path": "zlang/backend/systemverilog/target.py",
-      "sha256": "6f2e64398ca9c66a6d8df043d185d60e7b6ce0433d5dd5c1ebf083079dc1e3ac"
+      "sha256": "47882837fa54bed689464322965a63d584cd3970b6c26fc21861f84ad5afa252"
     },
     {
       "mode": "0644",
@@ -6649,12 +6674,12 @@
     {
       "mode": "0644",
       "path": "zlang/cli.py",
-      "sha256": "0beb65da603009e80cd9d932f49023301fd401889d582c63b40fbad28012eb6b"
+      "sha256": "049c40d85860e728f6e3c617d189f25c8593edfa68a70918af500d8e008e1f7c"
     },
     {
       "mode": "0644",
       "path": "zlang/cli_arguments.py",
-      "sha256": "0429ecb47b0348e60a928b6712bf6ae3ffe7f8d8cc9a1902a46ae356d8fa06ed"
+      "sha256": "843a8bcde5c33e6d4c9300909a44c5916588427dcacde18e70824ce4c30a86c9"
     },
     {
       "mode": "0664",
@@ -6858,6 +6883,41 @@
     },
     {
       "mode": "0644",
+      "path": "zlang/export_formats/__init__.py",
+      "sha256": "fda5bfeb301410036329ece2c2c8140d51051a67b79aa9b992ed410b0e6b017f"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_formats/ihp_cmos5l.py",
+      "sha256": "ecb1bdd630be13c76e5bf4050d073c49c087cf5c1ced7738ae6a0b2bc8091c5b"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_formats/tiny_tapeout.py",
+      "sha256": "b53c1eda7547c403c3dac436ab50da69af730911417eafbeb59d2e8f41670b29"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_profile.py",
+      "sha256": "5ed829947256d20cfe4e89807d0bbcdb4edd013d9dd5c6c5dd655765d506f316"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_synthesis.py",
+      "sha256": "1ce5208ad5e7b66c4fd2770d84d66114f66a92dd835c36a7218a6b782c42a9d9"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_topology.py",
+      "sha256": "1a6a41be72d2aedb95ce30084ab9b55194f2b8694eebf6d7bec11de61052b821"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/export_views.py",
+      "sha256": "6caca02ecf4bc7e19b3c19a2f5db5c63975aef2d2d04893620af0f144c652142"
+    },
+    {
+      "mode": "0644",
       "path": "zlang/fixed_point.py",
       "sha256": "9e9e8a2645742ba9dcba4f0fe507e3401a9ed4a99180e816595f7683ca41ef6b"
     },
@@ -7044,7 +7104,7 @@
     {
       "mode": "0664",
       "path": "zlang/implementation_request.py",
-      "sha256": "30eb3740f1a54b2ee672a4f65089246f9e0edc59ee8cb20d9a746299a25e4261"
+      "sha256": "715eae9eedbed11f1541d118faad8fc54f26796d1d6996e4894b858345677013"
     },
     {
       "mode": "0644",
@@ -7610,6 +7670,11 @@
       "mode": "0644",
       "path": "zlang/project_cli.py",
       "sha256": "af14b2a48f64514b5194667dd1c108e2ed1deeb52a25992bf2208c7ab90556fe"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/project_export.py",
+      "sha256": "e2246d6c663de91fa25426d9a85e801e7d759597b066bc54331d88777e011d0c"
     },
     {
       "mode": "0644",

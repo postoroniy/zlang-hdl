@@ -1,0 +1,8 @@
+Tiny Tapeout support-tools floorplan fixture
+
+Source: https://github.com/TinyTapeout/tt-support-tools
+Commit: 1ab70c74e39f9212ceaacd655900aeb3f696b928
+Path: tech/ihp-sg13cmos5l/def/tt_block_2x2_pgvdd.def
+License: Apache-2.0; see the repository root LICENSE.
+The DEF is retained byte-for-byte. It is physical interface data, not evidence
+that an exported design has passed routing, PDN, DRC, LVS or silicon testing.

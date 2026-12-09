@@ -17,7 +17,9 @@ from zlang.ir.normalization import normalize_selected_values
 from zlang.ir import storage as ir_storage
 from zlang.ir import state as ir_state
 from zlang.backend.companions import collect_rom_companions
-from zlang.backend.external import ExternalMappingError, ExternalPhysicalMapping
+from zlang.backend.external import (
+    EXTERNAL_INSTANCE_NAME, ExternalMappingError, ExternalPhysicalMapping,
+)
 from zlang.backend import expression_materialization as materialization
 from zlang.backend import identifiers as identifiers
 from zlang.backend import naming as naming
@@ -177,7 +179,7 @@ def _emit_external_wrapper(
             if connection not in connections:
                 connections.insert(0, connection)
     body = [
-        f"  {mapping.physical_module_name} external_impl (\n    "
+        f"  {mapping.physical_module_name} {EXTERNAL_INSTANCE_NAME} (\n    "
         + ",\n    ".join(connections)
         + "\n  );"
     ]

@@ -28,6 +28,9 @@ The [quick reference](docs/language-quick-reference.md) is a syntax cheat sheet,
 not a fourth manual. [Documentation map](docs/README.md) separates current guides
 from historical engineering evidence.
 
+Project export from current source: [Tiny Tapeout Python wrapper](docs/project-export.md).
+This checkout feature does not replace the published a24 downloads.
+
 ## Try a checkout
 
 Use a **glibc-based Linux x86-64** environment (including WSL2). Before running

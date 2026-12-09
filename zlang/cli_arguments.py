@@ -277,6 +277,7 @@ def _build_compile_parser() -> argparse.ArgumentParser:
             "subcommands:\n"
             "  zlang sim SOURCE --top TOP --clock CLK --cycles N\n"
             "  zlang verify BUNDLE --mode bmc --depth 20\n"
+            "  zlang export SOURCE --format tiny-tapeout --project zlang.toml --profile NAME --output DIR\n"
             "  zlang lock update --project zlang.toml\n"
             "  zlang lsp\n"
             "  Run 'zlang sim --help' or 'zlang COMMAND --help' for a "

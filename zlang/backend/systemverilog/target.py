@@ -631,7 +631,7 @@ endmodule'''
 
 def _emit_project_memory(module, mapping):
     """Render the selected physical macro for one typed 1RW root memory."""
-    from zlang.backend.external import validate_direct_memory_model
+    from zlang.backend.external import MAPPED_MEMORY_INSTANCE_NAME, validate_direct_memory_model
     validate_direct_memory_model(module)
     memory = module.memories[0]
     port = memory.ports[0]
@@ -650,7 +650,7 @@ def _emit_project_memory(module, mapping):
                 values["write_mask"] = sv_expression._expression(port.write_mask)
             lines = [f"  logic [{memory.element_type.width - 1}:0] {wire};"]
             connections = ",\n    ".join(f".{pins[name]}({values[name]})" for name in values)
-            lines.append(f"  {mapping.physical_module_name} mapped_memory (\n    {connections}\n  );")
+            lines.append(f"  {mapping.physical_module_name} {MAPPED_MEMORY_INSTANCE_NAME} (\n    {connections}\n  );")
             sv_storage._append_storage_assignments(module, lines, {memory.name})
             body = sv_module_rendering._named_module(module.name, sv_boundary._physical_port_declarations(module), lines, typed_module=module)
     return "`default_nettype none\n" + mapping.source_text + "\n" + body + "`default_nettype wire\n"

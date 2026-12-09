@@ -412,6 +412,8 @@ def _parse_selected_profile_unchecked(
         # Physical external HDL selection is validated and resolved separately;
         # it cannot affect semantic/architecture policy identity.
         "external-mappings", "mapping-mode",
+        # Export metadata is validated separately and has no semantic policy effect.
+        "export",
     }
     unknown = set(raw) - allowed_keys
     if unknown:
@@ -522,6 +524,8 @@ def parse_selected_profile(
         # into ImplementationRequest semantics.
         from zlang.platform_constraints import parse_platform_profile
         parse_platform_profile(manifest, profile_name)
+        from zlang.export_profile import parse_export_profile
+        parse_export_profile(manifest, profile_name)
         return contribution
     except ImplementationRequestError:
         raise
