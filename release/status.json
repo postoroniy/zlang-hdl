@@ -113,7 +113,7 @@
           "examples/framed_crc.zhl": "43a84ed894dc9641dcd2ee01b5ae32bdf94b8696313661e463d0549aae07916f",
           "examples/peripherals_basic.zhl": "1a25037a7208e1716440cab12a4e05b34a4928c0a3bea27bc91164757922f835",
           "examples/peripherals_regbus.zhl": "e61a253949812c1f4f01c4e0a7130032acd0d946f2eef2b5701413c78cd7006a",
-          "examples/soc/README.md": "75441828548322d3007a6a9086231a90dfe880df9b8462f337865dd2473c4fca",
+          "examples/soc/README.md": "c6f6af2af45a51742d9f6f96224d6c50d16a677f6687bdd8dcda64b28417f935",
           "examples/stream_fir8.zhl": "f1249dd8804bd758dc9c5daddf2429bfa0e090b81730dfc0a414eac59a21d404",
           "examples/streaming_packet_engine.zhl": "f8b6d8524d693c14103f8c44340e272d37264d170e51d72a29a879bf3f533e96",
           "examples/wishbone_csr_top.zhl": "f9621d407425da8ab10ea5d58c12087579f3d5a14141dca6a2730da35dc56b9f",
@@ -364,8 +364,8 @@
     "example_corpus": {
       "source_files": 147,
       "module_roots": 303,
-      "standalone_supported": 286,
-      "child_or_template_only": 17,
+      "standalone_supported": 283,
+      "child_or_template_only": 20,
       "direct_unsupported": 0
     },
     "maximum_tests_skipped": 0,

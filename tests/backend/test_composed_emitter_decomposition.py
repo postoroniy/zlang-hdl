@@ -65,6 +65,9 @@ VERILATOR = shutil.which("verilator")
 # AxiCsrTop changes; all 77 bindings, source locations and public ports remain
 # identical apart from artifact/build hashes. The other three controls retain
 # their byte-exact captures.
+# The RegBus declaration cleanup changes only two AxiCsrTop child module
+# suffixes. The parent/current RTL matches after those names are normalized,
+# and all 77 bindings match after dropping the artifact hash.
 EXPECTED_ARTIFACTS = {
     ("hierarchical_protocol.zhl", "ProtocolTop"): (
         "f5d21496e9bf9f2ab7ec2bc22425eed42112200c9ab1de1339bab221973377f9",
@@ -85,8 +88,8 @@ EXPECTED_ARTIFACTS = {
         29,
     ),
     ("axi_csr_top.zhl", "AxiCsrTop"): (
-        "a7c9c9c0dd935597ef7236d02b2eff46d4cbb7bd0fda6a19c88dfeaa48ac54cf",
-        "0e5e2b01a97ecae9579dbd7bcb452ad96709dd2b7debbf48e6790b27f0220f0e",
+        "61f1d7b0760cfb9090fbeae0de159b96ff77cdfc6a5adea2017a5ece8c1e4b27",
+        "ea0418a3d7c0f4a6b8bed8e007f9cdea464463ab6466716cc8a113df6d0b27fe",
         77,
     ),
 }

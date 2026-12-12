@@ -12,6 +12,15 @@ with `SocRegUnmapped32`. The ROM and SRAM require word-aligned local
 addresses. SRAM byte strobes apply individually and reset preserves its
 contents. ROM writes and unmapped or invalid requests return a bus error.
 
+## Source files
+
+- [Address constants and mapped fabric](src/addresses.zhl)
+- [RV32I ROM image](src/boot_image.zhl)
+- [BRS UART console and requester handoff](src/console.zhl)
+- [RegBus self-test](src/demo.zhl)
+- [SoC fabric](src/fabric.zhl)
+- [RV32I firmware and board tops](src/firmware.zhl)
+
 ## Address map
 
 | Region | Base | Bytes | Contents |

@@ -1929,7 +1929,7 @@
     {
       "mode": "0644",
       "path": "examples/soc/README.md",
-      "sha256": "75441828548322d3007a6a9086231a90dfe880df9b8462f337865dd2473c4fca"
+      "sha256": "c6f6af2af45a51742d9f6f96224d6c50d16a677f6687bdd8dcda64b28417f935"
     },
     {
       "mode": "0644",
@@ -1979,7 +1979,7 @@
     {
       "mode": "0644",
       "path": "examples/soc/src/firmware.zhl",
-      "sha256": "5db5d7f964187e69ece8a7bfbd1bba9683078e56cae4600733c32e473114e4f0"
+      "sha256": "f2d3c09e3e45823e8523c13e2a9bf71f2bc4bd489c826192623538455af9c1af"
     },
     {
       "mode": "0644",
@@ -2269,7 +2269,7 @@
     {
       "mode": "0644",
       "path": "release/status.json",
-      "sha256": "3c9eac26c32c3e5117f026c6d4c35552ab3b9d551d6e07b157c3be3472d30dc3"
+      "sha256": "7ffe2025e2fbcf28dafe084ac895433a431b676aaa14f74f1f6e80fc451571da"
     },
     {
       "mode": "0644",
@@ -2829,7 +2829,7 @@
     {
       "mode": "0644",
       "path": "tests/backend/test_composed_emitter_decomposition.py",
-      "sha256": "0acaad4293685e6e4cb3e6bbf37b87cee7aa5e70db85feb2353f8ecbad2c1362"
+      "sha256": "838ab95c5cc2a80e60a9d55a14a1c7fbc703d948358dea21bef6a70ec64f5f38"
     },
     {
       "mode": "0644",
@@ -5934,7 +5934,7 @@
     {
       "mode": "0644",
       "path": "tests/systemverilog/test_example_coverage.py",
-      "sha256": "4fb3e87f56ce14c64f266fa5934151fdcc73f3da6f0684b5db07b4277c8ec302"
+      "sha256": "9b6f4d6e73b34f8d08bc0f40f723ca9960ed428e8ead09a39fda9d4add5c0d70"
     },
     {
       "mode": "0644",

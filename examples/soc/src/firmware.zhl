@@ -25,7 +25,7 @@ module SocFirmwareBoard<LED_TICK_CYCLES=0> where LED_TICK_CYCLES >= 0 {
 module SocFirmwareOrangeCrabBoard<LED_TICK_CYCLES=6000000> where LED_TICK_CYCLES >= 1 {
     clock clk reset rst
     out led : bit = firmware.led
-    inst firmware : SocFirmwareBoard<LED_TICK_CYCLES>
+    firmware : SocFirmwareBoard<LED_TICK_CYCLES>
 }
 
 // One step is 125 ms at each board's configured clock. Keep startup visible

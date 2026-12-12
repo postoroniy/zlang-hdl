@@ -44,6 +44,15 @@ class ChildExpectation:
 
 
 CHILD_OR_TEMPLATE_ONLY = {
+    ("soc/src/addresses.zhl", "SocMappedFabric"): ChildExpectation(
+        "unknown pure function 'producer'", "SocSelfTestBoard", "soc/src/demo.zhl",
+    ),
+    ("soc/src/fabric.zhl", "SocDemoFabric"): ChildExpectation(
+        "unresolved compile-time parameter 'ROM_BASE'", "SocSelfTestBoard", "soc/src/demo.zhl",
+    ),
+    ("soc/src/firmware.zhl", "SocFirmwareBootLed"): ChildExpectation(
+        "unresolved compile-time parameter 'TICK_CYCLES'", "SocFirmwareOrangeCrabBoard",
+    ),
     ("ztpu_banked_memory.zhl", "ZtpuMemoryReplica"): ChildExpectation(
         "parameter constraint cannot be discharged.*runtime value 'D'",
         "ZtpuBankedMemory",
