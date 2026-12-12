@@ -16,7 +16,7 @@ OSS_ARCHIVE_SHA256 = "dde9f1700dece195a98a9b15845a4f4043b2aab1dacf9be498bbad0c3b
 OSS_FILES_SHA256 = "2922db5dde276f1898f3e704fe109a53162005068112704f50e7b4dc99321d72"
 OSS_TOOLS = (
     "yosys", "verilator", "nextpnr-ecp5", "nextpnr-himbaechel",
-    "ecppack", "gowin_pack", "openFPGALoader",
+    "ecppack", "gowin_pack", "openFPGALoader", "tabbypy3",
 )
 
 

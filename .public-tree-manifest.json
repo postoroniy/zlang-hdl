@@ -2269,7 +2269,7 @@
     {
       "mode": "0644",
       "path": "release/status.json",
-      "sha256": "7ffe2025e2fbcf28dafe084ac895433a431b676aaa14f74f1f6e80fc451571da"
+      "sha256": "955ae04033c233cb930d45db923f45e79793e2e9a76baef75dc1bcbe0845ea0d"
     },
     {
       "mode": "0644",
@@ -3609,7 +3609,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_fpga_build.py",
-      "sha256": "de9de0f0351fe064b8000188b352ed9ab211af137342431243a1c75d001ae8f6"
+      "sha256": "f25e1021d76ed31a881421f9b3c237e49a0156e221192ae22d6b4249f5ad2a13"
     },
     {
       "mode": "0644",
@@ -6349,7 +6349,7 @@
     {
       "mode": "0644",
       "path": "tools/qualify_fpga.py",
-      "sha256": "4f7d51e8bb3a0fd0f147518e3118cb0a81192f854613bf09d13879402f29eb00"
+      "sha256": "203c4c2bbbfde917749e33367b1792e4e95783524b5b3bbf09be960935c1475a"
     },
     {
       "mode": "0644",
@@ -6924,7 +6924,7 @@
     {
       "mode": "0644",
       "path": "zlang/data/fpga-boards.json",
-      "sha256": "a522e666dfe1235bf381cb7e377ad8412c709555b7746623c4b4403f38285c70"
+      "sha256": "d286e11e53a93635a6d744cbc940fa0c2431466b4c44bd79bd618772d8e3a12b"
     },
     {
       "mode": "0644",
@@ -7154,12 +7154,12 @@
     {
       "mode": "0644",
       "path": "zlang/fpga_boards.py",
-      "sha256": "a8a683ee5aec800637c3c24cc22e42deb0445dfb2da66fe3f2684c593a8d93f8"
+      "sha256": "573d6d069b38575fadcffdc64a146c4ed6685fc074f69a26e6961781f98e8640"
     },
     {
       "mode": "0644",
       "path": "zlang/fpga_build.py",
-      "sha256": "f64f0cf61eb94900ada16f5f4d8bce37d3a463805485fda84762f101edb5d988"
+      "sha256": "03968389a18b1a23bf256007e41a3087d3aa60baed89d722326f5bb65d701da9"
     },
     {
       "mode": "0644",
@@ -7170,6 +7170,11 @@
       "mode": "0644",
       "path": "zlang/fpga_gowin.py",
       "sha256": "a405f6fe7e4c139a76dd27d607c053552327d64328ab0d6ae1e6101f28cf101a"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/fpga_gowin_brs_pack.py",
+      "sha256": "469855668d51328363f07c95662cca121f37e01c53e53b04849f23660545c6e8"
     },
     {
       "mode": "0644",
@@ -7189,7 +7194,7 @@
     {
       "mode": "0644",
       "path": "zlang/fpga_toolchain.py",
-      "sha256": "d1a4237cf617c59a839e356871005bd6575a7b02ebcd1ebed51d7192b26d3109"
+      "sha256": "c164101c56eb919016dc9f9abbb7d2bf7cac79bb5ef0c5182873ee5496b511a7"
     },
     {
       "mode": "0644",

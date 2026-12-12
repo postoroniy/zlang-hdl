@@ -286,7 +286,7 @@
           "examples/rule_action.zhl": "d6350e8c20714bcb15ecc85a9f1b337d734d519c33adff35471af16a880ac774",
           "examples/symmetric_fixed_fir.zhl": "c9f20594d812945b013bc8e92cf75bea4e6410c9f3bd91a509be114df55e778a",
           "examples/verification/README.md": "719778a179bedf1902e84df9694a3f8461c18104be6cdea8130c05b443382ed7",
-          "zlang/data/fpga-boards.json": "a522e666dfe1235bf381cb7e377ad8412c709555b7746623c4b4403f38285c70"
+          "zlang/data/fpga-boards.json": "d286e11e53a93635a6d744cbc940fa0c2431466b4c44bd79bd618772d8e3a12b"
         },
         "source_date_epoch": 1792713600
       }

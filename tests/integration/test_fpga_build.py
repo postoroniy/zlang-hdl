@@ -72,6 +72,7 @@ def test_verified_board_ports_are_compiler_owned(product, board):
         assert {pin['member']: pin['io_standard'] for pin in pins['pins']} == {
             'clk': 'LVCMOS33', 'led': 'LVCMOS18', 'rst_n': 'LVCMOS18',
         }
+        assert 'IO_PORT "clk" IO_TYPE=LVCMOS33 BANK_VCCIO=3.3;' in pins['pin_text']
         assert 'IO_PORT "led" IO_TYPE=LVCMOS18;' in pins['pin_text']
         assert 'IO_PORT "rst_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;' in pins['pin_text']
     if board == 'orangecrab-r0.2-25f':
@@ -82,6 +83,29 @@ def test_verified_board_ports_are_compiler_owned(product, board):
     assert 'create_clock' in pins['clock_text']
     assert definition.record['hardware_status'] == 'UNKNOWN'
     assert definition.record['sources']
+
+
+def test_brs_clock_fuse_readback_rejects_bank_and_pad_mismatches():
+    from zlang.fpga_gowin_brs_pack import clock_fuse_readback
+
+    # Tile snapshots from the verified GW1N-9C chip DB and serialized bitstream.
+    bank = [[0] * 66 for _ in range(14)]
+    pad = [[0] * 66 for _ in range(14)]
+    bank[11][62] = pad[5][63] = pad[9][65] = 1
+    tiles = {(0, 46): bank, (16, 46): pad}
+    report = clock_fuse_readback(tiles)
+    assert report['bank_vccio'] == '3.3'
+    assert report['bank_control']['bits'] == [[10, 62, 0], [11, 62, 1], [12, 62, 0], [13, 62, 0]]
+    assert report['clock_pad']['bits'] == [[5, 63, 1], [9, 65, 1], [13, 62, 0]]
+    for row in (10, 12, 13):
+        bank[row][62] = 1
+    with pytest.raises(ValueError, match='bank_control'):
+        clock_fuse_readback(tiles)
+    for row in (10, 12, 13):
+        bank[row][62] = 0
+    pad[13][62] = 1
+    with pytest.raises(ValueError, match='clock_pad'):
+        clock_fuse_readback(tiles)
 
 
 def test_brs_s2_reset_asserts_between_edges_and_releases_after_two_clocks(tmp_path):

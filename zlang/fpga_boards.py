@@ -112,10 +112,17 @@ def board_constraints(module, artifact: BackendArtifact, board: BoardDefinition,
         if not re.fullmatch(r'[A-Z]*[0-9]+', pad) or pad in pads:
             raise FpgaBoardError('invalid or duplicate package pad')
         pads.add(pad)
+        bank_vccio = pin.get('bank_vccio')
+        if bank_vccio is not None and (
+            board.name != 'brs-100-gw1nr9-r1.0'
+            or (net, pad, direction, io_standard, bank_vccio) != ('clk', '52', 'input', 'LVCMOS33', '3.3')
+        ):
+            raise FpgaBoardError('unsupported explicit board bank voltage')
         if record['family'] == 'gowin':
             lines.extend([f'IO_LOC "{rtl}" {pad};',
                           f'IO_PORT "{rtl}" IO_TYPE={io_standard}' +
-                          (' PULL_MODE=UP' if pin['pull_up'] else '') + ';'])
+                          (' PULL_MODE=UP' if pin['pull_up'] else '') +
+                          (f' BANK_VCCIO={bank_vccio}' if bank_vccio is not None else '') + ';'])
         elif record['family'] == 'ecp5':
             lines.extend([f'LOCATE COMP "{rtl}" SITE "{pad}";',
                           f'IOBUF PORT "{rtl}" IO_TYPE={io_standard}' +

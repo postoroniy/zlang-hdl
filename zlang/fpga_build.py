@@ -53,6 +53,8 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
     policy_files = ('fpga_build.py', 'fpga_boards.py', 'fpga_reports.py', 'fpga_toolchain.py', 'common/files.py', 'common/subprocess.py', 'backend/companions.py', 'backend/publication.py', 'fpga_probe.py', 'target_fpga_bindings.py', 'target_mapping_storage.py', 'target_mapping_fir.py', 'backend/systemverilog/fpga_dsp.py', 'backend/systemverilog/fpga_primitives.py', 'backend/systemverilog/fpga_scalar_primitives.py', 'target_capabilities.py')
     if adapt_reset:
         policy_files += ('fpga_reset_adapter.py',)
+    if board == 'brs-100-gw1nr9-r1.0':
+        policy_files += ('fpga_gowin_brs_pack.py',)
     receipt = {'schema': 'zlang-fpga-build-v1', 'recipe': RECIPE, 'state': 'running',
                'board': board, 'stages': [], 'hardware': 'UNKNOWN',
                'vendor_gowin_eda': 'UNKNOWN', 'seed': seed,
@@ -194,11 +196,19 @@ def build_fpga(source: Path, *, board: str, toolchain_manifest: Path,
             pack = [str(toolchain.executable(pack_tool)), '--compress',
                     'routed.config', 'design.bit']
             route_outputs, bitstream = ['routed.config', 'timing.json'], 'design.bit'
+        pack_outputs = [bitstream]
+        if board == 'brs-100-gw1nr9-r1.0':
+            pack_tool = 'tabbypy3'
+            adapter = Path(__file__).resolve().with_name('fpga_gowin_brs_pack.py')
+            # Keep this script's directory off sys.path so zlang/ast cannot
+            # shadow the bundled Python's standard-library ast module.
+            pack = [str(toolchain.executable(pack_tool)), '-P', '-B', str(adapter), *pack[1:]]
+            pack_outputs.append('clock-bank-fuses.json')
         receipt['tools'] = [toolchain.tool_record(n) for n in ('verilator', 'yosys', route_tool, pack_tool)]
         run('routing', route, route_outputs)
         receipt['routing'] = routed_measurement(output / 'timing.json', config['clock_mhz'])
         verify_device_inventory(receipt['routing'], result.target_instance, family)
-        run('packing', pack, [bitstream])
+        run('packing', pack, pack_outputs)
         toolchain.verify()
         if artifact.companions:
             validate_published_companions(artifact.companions, output)

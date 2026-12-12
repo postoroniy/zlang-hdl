@@ -10,6 +10,7 @@
       "package": "QFN88P",
       "pins": {
         "clk": {
+          "bank_vccio": "3.3",
           "direction": "input",
           "io_standard": "LVCMOS33",
           "pad": "52",

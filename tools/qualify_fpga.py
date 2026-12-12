@@ -7,6 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
+from zlang.common.files import file_digest
 from zlang.fpga_boards import board_names
 from zlang.fpga_build import build_fpga
 
@@ -33,6 +34,11 @@ def main(argv=None) -> int:
                 receipt = build_fpga(root / 'examples' / 'fpga' / f'{name}.zhl',
                                      board=board, toolchain_manifest=args.toolchain_manifest,
                                      output=args.output / board / name, top=top)
+                if board == 'brs-100-gw1nr9-r1.0' and name == 'counter':
+                    packing = next(stage for stage in receipt['stages'] if stage['name'] == 'packing')
+                    fuses = args.output / board / name / 'clock-bank-fuses.json'
+                    if not fuses.is_file() or packing['artifacts'].get(fuses.name) != file_digest(fuses):
+                        raise ValueError('missing packed BRS-100 clock bank and pad fuse readback')
                 row = {'board': board, 'witness': name, 'state': receipt['state'],
                        'build_identity': receipt['build_identity'],
                        'synthesis_cells': receipt['synthesis_cells'],
