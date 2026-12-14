@@ -66,28 +66,28 @@ def scalar_model(family, *, observe=False):
         raise SystemVerilogEmissionError("unsupported scalar DSP observation")
     primitive, width, defaults = _parameters(family, 0, False)
     if family == "gowin9":
-        ports = "input [8:0] A,B,SIA,SIB,input ASIGN,BSIGN,ASEL,BSEL,CE,CLK,RESET,output [17:0] DOUT,output [8:0] SOA,SOB"
+        ports = "input wire logic [8:0] A,B,SIA,SIB,input wire logic ASIGN,BSIGN,ASEL,BSEL,CE,CLK,RESET,output [17:0] DOUT,output [8:0] SOA,SOB"
         clock, reset, output, reg = "CLK", "RESET", "DOUT", "OUT_REG"
         checks = "ASEL==0 && BSEL==0 && CE==1"
         sa, sb, unused = "ASIGN", "BSIGN", "assign SOA=9'bx;assign SOB=9'bx;"
         variable = {"OUT_REG"}
         conditions = ["(OUT_REG!=0 && OUT_REG!=1)"]
     elif family == "nexus":
-        ports = "input [17:0] A,B,input CLK,CEA,CEB,CEOUT,RSTA,RSTB,RSTOUT,SIGNEDA,SIGNEDB,output [35:0] Z"
+        ports = "input wire logic [17:0] A,B,input wire logic CLK,CEA,CEB,CEOUT,RSTA,RSTB,RSTOUT,SIGNEDA,SIGNEDB,output [35:0] Z"
         clock, reset, output, reg = "CLK", "RSTOUT", "Z", '(REGOUTPUT=="REGISTER")'
         checks = "CEA==1 && CEB==1 && CEOUT==1 && RSTA==0 && RSTB==0"
         sa, sb, unused = "SIGNEDA", "SIGNEDB", ""
         variable = {"REGOUTPUT"}
         conditions = ['(REGOUTPUT!="BYPASS" && REGOUTPUT!="REGISTER")']
     elif family == "gowin_v":
-        ports = "input [11:0] A,B,input [1:0] CLK,CE,RESET,output [23:0] DOUT"
+        ports = "input wire logic [11:0] A,B,input wire logic [1:0] CLK,CE,RESET,output [23:0] DOUT"
         clock, reset, output, reg = "CLK[0]", "RESET[0]", "DOUT", '(OREG_CLK=="CLK0")'
         checks = "CLK[1]==0 && CE==1 && RESET[1]==0"
         sa, sb, unused = "1'b1", "1'b1", ""
         variable = {"OREG_CLK"}
         conditions = ['(OREG_CLK!="BYPASS" && OREG_CLK!="CLK0")']
     else:
-        ports = ("input CLK,CE,input [15:0] A,B,C,D,input AHOLD,BHOLD,CHOLD,DHOLD,IRSTTOP,IRSTBOT,ORSTTOP,ORSTBOT,"
+        ports = ("input wire logic CLK,CE,input wire logic [15:0] A,B,C,D,input wire logic AHOLD,BHOLD,CHOLD,DHOLD,IRSTTOP,IRSTBOT,ORSTTOP,ORSTBOT,"
                  "OLOADTOP,OLOADBOT,ADDSUBTOP,ADDSUBBOT,OHOLDTOP,OHOLDBOT,CI,ACCUMCI,SIGNEXTIN,output [31:0] O,output CO,ACCUMCO,SIGNEXTOUT")
         clock, reset, output, reg = "CLK", "OLOADTOP", "O", "(TOPOUTPUT_SELECT==1)"
         checks = ("CE==1 && C==0 && D==0 && OLOADTOP==OLOADBOT && "

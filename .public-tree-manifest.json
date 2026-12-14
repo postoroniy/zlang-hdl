@@ -54,7 +54,7 @@
     {
       "mode": "0664",
       "path": ".github/workflows/codeql.yml",
-      "sha256": "f89782816692f15117c5c671ce9d57ac4ac05b51176102d24dddedcc3d2f9d9f"
+      "sha256": "7c6df05a163d905b1d9919abc0758b34efc3c3093f3cf7b88c0a6e08b3b5f2a6"
     },
     {
       "mode": "0644",
@@ -739,7 +739,7 @@
     {
       "mode": "0644",
       "path": "editors/vscode/zlang-hdl/editor-toolchain.json",
-      "sha256": "a39a97ab4dfbcfda5b8b0ab4131ca1e99b7b4619230ae2636e77d38ad8447b4f"
+      "sha256": "b7f8afe58a928cb8869ca38bd32e53a1442d98e4adf31a20a071485a8f3aeac6"
     },
     {
       "mode": "0644",
@@ -759,12 +759,12 @@
     {
       "mode": "0644",
       "path": "editors/vscode/zlang-hdl/package-lock.json",
-      "sha256": "c9ac4fca0d6b5505abf7225e77e7b346128cad085041d2049ac0c6a02040c1e1"
+      "sha256": "77caa744cea8e6a11060827fc5764768137ef6f66215bf1c0919f351321c1c60"
     },
     {
       "mode": "0644",
       "path": "editors/vscode/zlang-hdl/package.json",
-      "sha256": "a33353471668e63dce01489544fe79233d96144d275cf17090b55993e04defc2"
+      "sha256": "da07b2defad80b9fb6d5df403bc9804e4039b8944aeea989b2cb8f24004850de"
     },
     {
       "mode": "0644",
@@ -1484,12 +1484,12 @@
     {
       "mode": "0644",
       "path": "examples/generated/ContractedAdd.contracts.sv",
-      "sha256": "df76a8715145a97f6638f4622da0d033b001a1971d8fb4348d67c3b22423d99b"
+      "sha256": "c12b44ace42cc088069d4f741f5a81e2f65f0613931e27042274e1b433bb3b38"
     },
     {
       "mode": "0644",
       "path": "examples/generated/ControlCsr.direct.sv",
-      "sha256": "a2d352c811e0f23646b77e045aa107a014e7304d4288782ff776b4a4a778a11b"
+      "sha256": "8a5cdc59c62cbc51845cd9a7451241e4e2d7ffff29f1f1e9d6fa25e1eed4ae79"
     },
     {
       "mode": "0644",
@@ -1529,7 +1529,7 @@
     {
       "mode": "0644",
       "path": "examples/generated/CreditSource.direct.sv",
-      "sha256": "2e83773563c2976e9a5f35d8d09bd083c955d318c637a521e339b7097a4bb570"
+      "sha256": "7c4f5cbe4c6cadd249325eaadb6ae829cb24f18a77f8bbcd70dc2b08a7f65c0f"
     },
     {
       "mode": "0644",
@@ -1589,12 +1589,12 @@
     {
       "mode": "0644",
       "path": "examples/generated/RuleCounter.direct.sv",
-      "sha256": "0fb6c6598e1921dfda448c90b00f696af5b984911c3e347ad918de6022b503b2"
+      "sha256": "163312e3549f256af97363b2f29d88eaff67e282dd53da1c7de738720d648525"
     },
     {
       "mode": "0644",
       "path": "examples/generated/RvPassthrough.direct.sv",
-      "sha256": "298d34ce0622d71253fd6fe595af539430659d8ee55f6785d704154c0069dbbe"
+      "sha256": "2f58ac8fadada6fb4049d81fd55794c8c682101808cabd69cae45c88d30ec01c"
     },
     {
       "mode": "0644",
@@ -2224,7 +2224,7 @@
     {
       "mode": "0644",
       "path": "pyproject.toml",
-      "sha256": "8c384fb87a57d376964fc0eba35ce3926725ab2ade3ab161cd11cad086f118aa"
+      "sha256": "785477c21e9416a7a0ad4deb7d72ffff784bd45985541881d2f0ba4600932b19"
     },
     {
       "mode": "0644",
@@ -2269,7 +2269,7 @@
     {
       "mode": "0644",
       "path": "release/status.json",
-      "sha256": "955ae04033c233cb930d45db923f45e79793e2e9a76baef75dc1bcbe0845ea0d"
+      "sha256": "19520a3f45341c15645cd0121303c6df5ab0edb44ac2d5e8b3f75ed3ffcf151e"
     },
     {
       "mode": "0644",
@@ -2949,7 +2949,7 @@
     {
       "mode": "0644",
       "path": "tests/editor/test_vscode_package.py",
-      "sha256": "fb84ec35bbdfb475f02581362fb20496ed8bcf07c7cb1a9a251266cbc54cc5ea"
+      "sha256": "f7520610111856f229741febd3e523d5786814cf5337b882bc7002ca0b7135cd"
     },
     {
       "mode": "0644",
@@ -3314,7 +3314,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_cli_diagnostics.py",
-      "sha256": "fca6e6868d6e2b3e5d1fc5ee9c8fd10f6040414d82a59d81bb0441bae822b62f"
+      "sha256": "0393b6e09dd5721475cbbdf556582d63a5c501d3b62b180b6b4e073c60255510"
     },
     {
       "mode": "0644",
@@ -4219,7 +4219,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_verification.py",
-      "sha256": "270014bd49f052926f6b7b4ad0682c520a7332225a48b2942eb26d142604a2fc"
+      "sha256": "043d44b66cc9f782485547f6f118f2e70c292045748443264e37c45d29fca2fe"
     },
     {
       "mode": "0644",
@@ -4304,7 +4304,7 @@
     {
       "mode": "0644",
       "path": "tests/lsp/test_semantic_diagnostic_locations.py",
-      "sha256": "8ff80a2251613e26c5638c5ed3b8a58792f6a8578ba50b8b549f1a18fe1a5ba3"
+      "sha256": "cfc52deda48717e4c57807c6cc62aea3c5c291bd1da199bb1bce0af50565411b"
     },
     {
       "mode": "0644",
@@ -5234,7 +5234,7 @@
     {
       "mode": "0644",
       "path": "tests/semantic/test_hierarchical_async_memory_cycles.py",
-      "sha256": "7f43dcb74c335f9dd0bcfe6398ca4d817da7177d3a0a4a53953dfb1acad2f692"
+      "sha256": "4d454b8744317bb4b65f92d85aaefb37f3a2f9ee52edf15ae70a42b690885088"
     },
     {
       "mode": "0644",
@@ -5929,7 +5929,7 @@
     {
       "mode": "0644",
       "path": "tests/systemverilog/test_emitter.py",
-      "sha256": "c12663e2e2cb5011574e41eb8d38eb79652792fbb9599fac421e16bfb4f9fd7a"
+      "sha256": "f0a6845d693f7feffb64ae7fd7668b0319f6bcc3381e4020a5c89d9e567affcc"
     },
     {
       "mode": "0644",
@@ -5939,7 +5939,7 @@
     {
       "mode": "0644",
       "path": "tests/systemverilog/test_explicit_internal_drivers.py",
-      "sha256": "95df11416da50909912b2cd25da314dbeb14d5d67d530931708edfb31f3b70ee"
+      "sha256": "7f53bab4f9c875bdd163c276610a7ab4f66c1d81bfdf35d2fd7da184553b6843"
     },
     {
       "mode": "0644",
@@ -6544,7 +6544,7 @@
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/boundary.py",
-      "sha256": "507324bd1924c0d2d5badab5870c1460bc64058f55b3f1e2010a88bd6f302e2a"
+      "sha256": "4660b2816a74a26014b54f59062cee72952f5238461d2789d550233918d33a25"
     },
     {
       "mode": "0644",
@@ -6554,7 +6554,7 @@
     {
       "mode": "0664",
       "path": "zlang/backend/systemverilog/composed.py",
-      "sha256": "5a10b13f4bcad92cf19fb02a1aed6abcb98cc938f8682c1ae8b1795c4202eb5d"
+      "sha256": "470f783c67f15d13a7dcb3da35211b8878eeb89f6b87247d5b24d6d5009ebf0f"
     },
     {
       "mode": "0644",
@@ -6569,12 +6569,12 @@
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/contracts.py",
-      "sha256": "cb5a61f3ae19d53df5690aaf7c8a5ace480c48ca89c07819669c5b53a14a6358"
+      "sha256": "c04c305f0ec1486e4427dc9f763b0cb5e1fa93b7d6c86c2589da49177e596bad"
     },
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/csr.py",
-      "sha256": "653014cb42e65da51aea3c6df1bc81fdd9981576701bb0023f7681daba8e866c"
+      "sha256": "877cf7641ad0108c1534d08367fc34eed2f6e5f3d1002ca0b3256e75e370aaff"
     },
     {
       "mode": "0664",
@@ -6609,12 +6609,12 @@
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/fpga_primitives.py",
-      "sha256": "b4e830d46587d18d1d15dbf562454945a2345ffd1c49bd63bf6748007f7351d9"
+      "sha256": "03b2a5107f71ee5c80a84c43d72162e2db792539bf18d3e804423f7b17718d7f"
     },
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/fpga_scalar_primitives.py",
-      "sha256": "c5185c71fa91e715b299f72170d44fbab78f53794d5c6bb0cf236d7fc21e1f8c"
+      "sha256": "484a6ad2c9e65792e526211937dba2fbd9b5cb0311375da1222c28eaafbf1f3e"
     },
     {
       "mode": "0644",
@@ -6684,7 +6684,7 @@
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/protocols.py",
-      "sha256": "c0cf1ade305b9ea01dc083216c4b7d8d01f2e338837abe38f146d83ec1331a45"
+      "sha256": "cdc2999845b727e0c181e1221c6b642a4abb9bfb83767eff0f632cce6b70b755"
     },
     {
       "mode": "0644",
@@ -6694,12 +6694,12 @@
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/request_response.py",
-      "sha256": "5d9a92d58e068420d5202b1d974ece7adf2f6d72dbbec4480bea8305241a5cdb"
+      "sha256": "2283f665353051c4f1ef616916b984232db7f6973e63f7b00a28e42c4b53c949"
     },
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/rules.py",
-      "sha256": "0ab627d88b5ab9821d2595bba9fa1156454c5c9f98815ba2859f0ed513af53fc"
+      "sha256": "4a4aec864074af02a89739024587c393751b5f5fbbfb8f914d71f94443a8b5e1"
     },
     {
       "mode": "0644",
@@ -6734,7 +6734,7 @@
     {
       "mode": "0664",
       "path": "zlang/backend/systemverilog/target.py",
-      "sha256": "47882837fa54bed689464322965a63d584cd3970b6c26fc21861f84ad5afa252"
+      "sha256": "9fe2418d5a9c52054e2a46de0d1c9d431143253f060b10b8a40121fd1dd92bb4"
     },
     {
       "mode": "0644",
@@ -6799,7 +6799,7 @@
     {
       "mode": "0644",
       "path": "zlang/cli_diagnostics.py",
-      "sha256": "536b0806bbef1956ff20a8565791669b09ef47a0a8f390fe11a0ba7323fc4819"
+      "sha256": "617021a132af635fd8fb8b2c9b8c7ca34e1b24b2845812eabd08f3fbddd301f5"
     },
     {
       "mode": "0644",
@@ -6954,7 +6954,7 @@
     {
       "mode": "0644",
       "path": "zlang/diagnostics.py",
-      "sha256": "8e9bebe40ac5538f9f7921b7fbba35a104b09d923c589f1e4518a3232f0b8add"
+      "sha256": "4afff93c3b44bf60d64fc94eca28265ad2dc1d6a767027c6d7854f5d86789345"
     },
     {
       "mode": "0644",
@@ -8129,7 +8129,7 @@
     {
       "mode": "0644",
       "path": "zlang/semantic/module_validation.py",
-      "sha256": "f02e7dfa3d5e89e2736c216d2858ea1335bb17c1edc3234d7af40d44e9095253"
+      "sha256": "e922130ce0bb36c653ffa09569c0b9299ca10f3460975076dde40820fc52209d"
     },
     {
       "mode": "0644",
@@ -8609,7 +8609,7 @@
     {
       "mode": "0644",
       "path": "zlang/tooling_diagnostics.py",
-      "sha256": "c8148967a52b5e0dccbd1ba93ba7bec2fe2746286a04f6182659253206087e4d"
+      "sha256": "9319551756d883810f980bd13d390b98d8098be6215cb803ca1bb82068e13340"
     },
     {
       "mode": "0644",

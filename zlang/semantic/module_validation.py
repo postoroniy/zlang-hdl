@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import TypeVar
 
 from zlang.ast import nodes as ast
+from zlang.diagnostics import COMBINATIONAL_CYCLE
 from zlang.source import SourceOrigin
 
 from .errors import SemanticError
@@ -207,6 +208,21 @@ def validate_compile_time_parameter_declarations(
                 )
 
 
+def _cycle_hint(label: str) -> str:
+    if label == "memory":
+        return (
+            "Remove the same-cycle path from read data back to the address or "
+            "write bypass. Use read_latency 1 only if the extra cycle is intended."
+        )
+    if label == "FIFO":
+        return "Drive push and pop independently of the FIFO flags that depend on those requests."
+    if label in {"ready/valid", "request/response", "credit", "interface"}:
+        return "Drive one of these fields from independent inputs or registered state."
+    if label == "child":
+        return "Check the child input bindings for feedback from a dependent output."
+    return "Break the same-cycle path through the storage controls or use a registered boundary."
+
+
 def reject_dependency_cycles(
     graph: Mapping[_Node, Iterable[_Node]],
     *,
@@ -247,7 +263,10 @@ def reject_dependency_cycles(
                 cycle = " -> ".join(render_node(item) for item in cycle_nodes)
                 raise SemanticError(
                     f"combinational {label} dependency cycle: {cycle}",
+                    code=COMBINATIONAL_CYCLE,
                     primary=origin(cycle_nodes) if origin is not None else None,
+                    notes=("Each arrow points to a value needed in the same cycle.",),
+                    fixes=(_cycle_hint(label),),
                 )
             if target not in visited and target in graph:
                 enter(target)

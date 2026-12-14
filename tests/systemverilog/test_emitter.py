@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
@@ -6,7 +7,9 @@ import unittest
 from zlang.backend.systemverilog import (
     emit_experimental,
 )
-from zlang.compiler import compile_source
+from zlang.backend.systemverilog.fpga_primitives import multiplier_models
+from zlang.backend.systemverilog.target import _dsp48e1_simulation_model
+from zlang.compiler import compile_file, compile_source
 from zlang.toolchain import lint_with_verilator
 
 
@@ -47,6 +50,38 @@ class DirectSystemVerilogEmitterTests(unittest.TestCase):
                     ).read_text(),
                 )
 
+    def test_specialized_module_inputs_use_explicit_wire_logic(self) -> None:
+        for example, top in (
+            ("rule_counter.zhl", "RuleCounter"),
+            ("control_csr.zhl", "ControlCsr"),
+            ("axi_csr_top.zhl", "AxiCsrTop"),
+            ("hierarchical_protocol.zhl", "ProtocolTop"),
+            ("hierarchical_protocol.zhl", "Producer"),
+            ("hierarchical_request_response.zhl", "HierarchicalRequestResponse"),
+            ("credit_source.zhl", "CreditSource"),
+            ("vc_credit_source.zhl", "VcCreditSource"),
+            ("rv_to_credit.zhl", "RvToCredit"),
+        ):
+            with self.subTest(top=top):
+                rtl = emit_experimental(compile_file(ROOT / "examples" / example, top=top).ir)
+                self.assertTrue(rtl.startswith("`default_nettype none\n"))
+                self.assertTrue(rtl.endswith("`default_nettype wire\n"))
+                self.assert_module_input_nets(rtl)
+
+    def test_fpga_simulation_model_inputs_use_explicit_wire_logic(self) -> None:
+        self.assert_module_input_nets(_dsp48e1_simulation_model())
+        for family in ("gowin", "ecp5", "gowin9", "nexus", "gowin_v", "ice40"):
+            with self.subTest(family=family):
+                self.assert_module_input_nets(multiplier_models(family))
+
+    def assert_module_input_nets(self, rtl: str) -> None:
+        # Check each module header, including children and parameterized helpers.
+        # Function input arguments occur in module bodies.
+        headers = re.findall(r"(?m)^module\s+\w+[^;]*;", rtl)
+        self.assertTrue(headers)
+        for header in headers:
+            self.assertNotRegex(header, r"\binput\b(?!\s+wire\s+logic\b)")
+
     def test_backend_consumes_typed_ir_and_marks_the_boundary(self) -> None:
         result = compile_source((ROOT / "examples/alu.zhl").read_text())
         generated = emit_experimental(result.ir)
@@ -68,6 +103,8 @@ class DirectSystemVerilogEmitterTests(unittest.TestCase):
         self.assertIn("module FIR2", generated)
         self.assertEqual(generated.count("function automatic logic [15:0] tap("), 1)
         self.assertEqual(generated.count("tap = "), 1)
+        self.assertIn("input logic [7:0] arg_sample", generated)
+        self.assertNotIn("input wire logic [7:0] arg_sample", generated)
         self.assertEqual(generated.count("tap(samples["), 2)
 
     def test_single_use_nested_pure_functions_are_inlined_and_lint(self) -> None:

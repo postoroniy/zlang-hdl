@@ -1,7 +1,7 @@
 `default_nettype none
 module ControlCsr (
-  input logic clk,
-  input logic rst,
+  input wire logic clk,
+  input wire logic rst,
   input wire logic [31:0] addr,
   input wire logic write,
   input wire logic [31:0] wdata,

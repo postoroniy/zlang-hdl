@@ -139,8 +139,8 @@ def _emit_csr(module: ir_module.Module, *, expose_internal_abi: bool = False) ->
             item
             for domain in module.clock_domains
             for item in (
-                f"input logic {sv_rendering._identifier(domain.clock)}",
-                f"input logic {sv_rendering._identifier(domain.reset)}",
+                f"input wire logic {sv_rendering._identifier(domain.clock)}",
+                f"input wire logic {sv_rendering._identifier(domain.reset)}",
             )
         ),
         *(declaration for port in user_ports

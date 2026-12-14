@@ -100,14 +100,14 @@ def _emit_request_response(module: ir_module.Module) -> str:
         response_payload_signal, interface.response_type, interface.match_by
     )
     ports = [
-        f"input logic {module.clock}",
-        f"input logic {module.reset}",
+        f"input wire logic {module.clock}",
+        f"input wire logic {module.reset}",
         *(sv_boundary._port_declaration(port) for port in module.inputs),
-        f"input logic {name}_request_ready",
+        f"input wire logic {name}_request_ready",
         sv_boundary._logic_port(
             "input", f"{name}_response_payload", interface.response_type
         ),
-        f"input logic {name}_response_valid",
+        f"input wire logic {name}_response_valid",
         *(sv_boundary._port_declaration(port) for port in module.outputs),
         sv_boundary._logic_port(
             "output", f"{name}_request_payload", interface.request_type

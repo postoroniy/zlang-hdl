@@ -166,7 +166,7 @@ def test_target_simulation_helper_has_explicit_drivers_and_keeps_wire_ports() ->
     ):
         _assert_explicit_driver(text, signal)
 
-    assert "input wire [29:0] A" in text
+    assert "input wire logic [29:0] A" in text
     assert "output wire [47:0] P" in text
 
 

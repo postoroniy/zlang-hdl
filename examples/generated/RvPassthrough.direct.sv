@@ -1,11 +1,11 @@
 `default_nettype none
 module RvPassthrough (
   input wire logic [7:0] rx_payload,
-  input logic rx_valid,
+  input wire logic rx_valid,
   output logic rx_ready,
   output logic [7:0] tx_payload,
   output logic tx_valid,
-  input logic tx_ready
+  input wire logic tx_ready
 );
   // Generated from backend-independent typed ZLang IR.
   assign tx_payload = rx_payload;

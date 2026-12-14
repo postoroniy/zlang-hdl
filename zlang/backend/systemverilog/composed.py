@@ -1302,11 +1302,11 @@ def rv_fifo_helper(
 
     return "\n".join((
         f"module {name}(",
-        "  input logic clk, input logic rst,",
-        f"  input logic [{width - 1}:0] in_payload, "
-        "input logic in_valid, output logic in_ready,",
+        "  input wire logic clk, input wire logic rst,",
+        f"  input wire logic [{width - 1}:0] in_payload, "
+        "input wire logic in_valid, output logic in_ready,",
         f"  output logic [{width - 1}:0] out_payload, "
-        "output logic out_valid, input logic out_ready"
+        "output logic out_valid, input wire logic out_ready"
         + ("," if expose_count else ");"),
         *(
             (f"  output logic [{count_width - 1}:0] formal_count);",)

@@ -574,15 +574,15 @@ def _dsp48e1_simulation_model() -> str:
   parameter integer ZLANG_B_WIDTH=18, ZLANG_PRE_WIDTH=25,
   parameter integer ZLANG_ACC_WIDTH=48
 ) (
-  input wire [29:0] A, input wire [24:0] D, input wire [17:0] B,
-  input wire [47:0] C, input wire [29:0] ACIN, input wire [17:0] BCIN,
-  input wire [47:0] PCIN, input wire CARRYCASCIN, input wire MULTSIGNIN,
-  input wire [3:0] ALUMODE, input wire CARRYIN, input wire [2:0] CARRYINSEL,
-  input wire [4:0] INMODE, input wire [6:0] OPMODE, input wire CLK,
-  input wire CEA1, CEA2, CEAD, CEALUMODE, CEB1, CEB2, CEC, CECARRYIN,
-  input wire CECTRL, CED, CEINMODE, CEM, CEP,
-  input wire RSTA, RSTB, RSTC, RSTD, RSTM, RSTP, RSTCTRL, RSTINMODE,
-  input wire RSTALUMODE, RSTALLCARRYIN,
+  input wire logic [29:0] A, input wire logic [24:0] D, input wire logic [17:0] B,
+  input wire logic [47:0] C, input wire logic [29:0] ACIN, input wire logic [17:0] BCIN,
+  input wire logic [47:0] PCIN, input wire logic CARRYCASCIN, input wire logic MULTSIGNIN,
+  input wire logic [3:0] ALUMODE, input wire logic CARRYIN, input wire logic [2:0] CARRYINSEL,
+  input wire logic [4:0] INMODE, input wire logic [6:0] OPMODE, input wire logic CLK,
+  input wire logic CEA1, CEA2, CEAD, CEALUMODE, CEB1, CEB2, CEC, CECARRYIN,
+  input wire logic CECTRL, CED, CEINMODE, CEM, CEP,
+  input wire logic RSTA, RSTB, RSTC, RSTD, RSTM, RSTP, RSTCTRL, RSTINMODE,
+  input wire logic RSTALUMODE, RSTALLCARRYIN,
   output wire [47:0] P, output wire [47:0] PCOUT
 );
   reg [29:0] a_q; reg [24:0] d_q; reg [17:0] b_q;

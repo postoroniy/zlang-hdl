@@ -262,7 +262,7 @@ def _diagnostic(
         )
     return tooling_symbols.ToolingDiagnostic(
         value.code,
-        value.message,
+        value.display_message,
         primary,
         value.notes,
         value.fixes,

@@ -100,7 +100,7 @@ def print_cli_diagnostic(
     if location is not None:
         prefix += f"{location}: "
     print(
-        f"{prefix}error[{diagnostic.code}]: {diagnostic.message}",
+        f"{prefix}error[{diagnostic.code}]: {diagnostic.display_message}",
         file=sys.stderr,
     )
 

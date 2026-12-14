@@ -62,6 +62,33 @@ def test_json_parse_diagnostic_is_one_stable_object(tmp_path: Path) -> None:
     assert payload["message"].startswith("syntax error at line 1, column")
 
 
+def test_combinational_cycle_has_a_located_path_and_an_advisory_fix(tmp_path: Path) -> None:
+    source = tmp_path / "feedback.zhl"
+    source.write_text(
+        "module Loop {\n"
+        "    in rx:rv<u8> out tx:rv<u8>\n"
+        "    tx.payload=rx.payload\n"
+        "    tx.valid=rx.ready\n"
+        "    rx.ready=tx.valid\n"
+        "}\n"
+    )
+    rtl = tmp_path / "feedback.sv"
+    checked = _run(source, "json", "--check")
+    emitted = _run(source, "text", "--systemverilog", str(rtl))
+    assert checked.returncode == emitted.returncode == 1
+    assert not rtl.exists()
+    diagnostic = json.loads(checked.stderr)
+    assert diagnostic["code"] == "ZL-SEMANTIC-COMBINATIONAL-CYCLE"
+    assert diagnostic["message"] == "combinational ready/valid dependency cycle: tx.valid -> rx.ready -> tx.valid"
+    assert diagnostic["primary"]["span"]["start_line"] == 5
+    assert diagnostic["primary"]["span"]["start_column"] == 14
+    assert "same cycle" in diagnostic["notes"][0]
+    assert "registered state" in diagnostic["fixes"][0]
+    assert f"{source}:5:14: error[{diagnostic['code']}]" in emitted.stderr
+    assert diagnostic["message"] in emitted.stderr
+    assert diagnostic["fixes"][0] in emitted.stderr
+
+
 def test_duplicate_project_import_keeps_location_across_index_cache_and_overlay(
     tmp_path: Path, monkeypatch,
 ) -> None:

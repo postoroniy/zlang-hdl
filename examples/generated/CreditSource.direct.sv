@@ -1,10 +1,10 @@
 `default_nettype none
 module CreditSource (
-  input logic clk,
-  input logic rst,
+  input wire logic clk,
+  input wire logic rst,
   input wire logic [7:0] payload_data,
   input wire logic request,
-  input logic tx_return,
+  input wire logic tx_return,
   output logic [7:0] tx_payload,
   output logic tx_send
 );

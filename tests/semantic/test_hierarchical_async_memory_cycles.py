@@ -114,8 +114,10 @@ module Top {
     tx.valid=gate tx.payload=0
 }
 """
-    with pytest.raises(SemanticError, match=r"ready/valid dependency cycle: tx\.valid -> tx\.valid"):
+    with pytest.raises(SemanticError, match=r"ready/valid dependency cycle: tx\.valid -> tx\.valid") as caught:
         compile_source(alias)
+    assert caught.value.code == "ZL-SEMANTIC-COMBINATIONAL-CYCLE"
+    assert "independent inputs" in caught.value.fixes[0]
     compile_source(alias.replace("gate:bit=~tx.valid", "reg gate:bit=0 gate <- ~tx.valid"))
     # Delay cuts the semantic graph. Backend support for a delay in a
     # protocol assignment is independent of combinational-cycle analysis.
@@ -410,6 +412,8 @@ def test_combinational_storage_and_child_feedback_is_rejected_before_lowering(
     for compile_design in (analyze_source, compile_file, sim.compile):
         with pytest.raises(SemanticError, match=cycle) as error:
             compile_design(path)
+        assert error.value.code == "ZL-SEMANTIC-COMBINATIONAL-CYCLE"
+        assert error.value.fixes and not error.value.machine_fixes
         origin = error.value.primary
         assert origin is not None
         assert origin.source_unit == path.name

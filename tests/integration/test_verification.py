@@ -29,8 +29,14 @@ class VerificationIntegrationTests(unittest.TestCase):
 
             self.assertEqual(status, 0)
             self.assertIn("module ContractedAdd", rtl_path.read_text())
+            contracts = sva_path.read_text()
+            self.assertTrue(contracts.startswith("`default_nettype none\n"))
+            self.assertTrue(contracts.endswith("`default_nettype wire\n"))
+            module_header, _ = contracts.split(");", 1)
+            self.assertIn("input wire logic clk", module_header)
+            self.assertNotRegex(module_header, r"\binput\b(?!\s+wire\s+logic\b)")
             self.assertEqual(
-                sva_path.read_text(),
+                contracts,
                 (ROOT / "examples/generated/ContractedAdd.contracts.sv").read_text(),
             )
 

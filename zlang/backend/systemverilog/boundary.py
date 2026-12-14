@@ -159,15 +159,16 @@ def _physical_port_declarations(
     for interface in module.request_responses:
         name = sv_rendering._identifier(interface.name)
         requester = interface.role is not None and interface.role.value == "requester"
-        request_out = requester
-        response_out = not requester
+        request_direction = "output" if requester else "input"
+        response_direction = "input" if requester else "output"
+        bit = ir_types.BitType()
         ports.extend((
-            _logic_port("output" if request_out else "input", f"{name}_request_payload", interface.request_type),
-            f"{'output' if request_out else 'input'} logic {name}_request_valid",
-            f"{'input' if request_out else 'output'} logic {name}_request_ready",
-            _logic_port("output" if response_out else "input", f"{name}_response_payload", interface.response_type),
-            f"{'output' if response_out else 'input'} logic {name}_response_valid",
-            f"{'input' if response_out else 'output'} logic {name}_response_ready",
+            _logic_port(request_direction, f"{name}_request_payload", interface.request_type),
+            _logic_port(request_direction, f"{name}_request_valid", bit),
+            _logic_port(response_direction, f"{name}_request_ready", bit),
+            _logic_port(response_direction, f"{name}_response_payload", interface.response_type),
+            _logic_port(response_direction, f"{name}_response_valid", bit),
+            _logic_port(request_direction, f"{name}_response_ready", bit),
         ))
     return ports
 

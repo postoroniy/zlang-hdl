@@ -140,8 +140,8 @@ def _emit_rules(module: ir_module.Module) -> str:
             item
             for domain in module.clock_domains
             for item in (
-                f"input logic {sv_rendering._identifier(domain.clock)}",
-                f"input logic {sv_rendering._identifier(domain.reset)}",
+                f"input wire logic {sv_rendering._identifier(domain.clock)}",
+                f"input wire logic {sv_rendering._identifier(domain.reset)}",
             )
         ),
         *(sv_boundary._port_declaration(port) for port in module.inputs),

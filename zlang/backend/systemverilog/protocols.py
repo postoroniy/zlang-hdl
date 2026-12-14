@@ -47,12 +47,12 @@ def _emit_ready_valid(module: ir_module.Module) -> str:
     # Those timing ports do not make its data path sequential.
     ports: list[str] = [
         *(
-            f"input logic {sv_rendering._identifier(name)}"
+            f"input wire logic {sv_rendering._identifier(name)}"
             for name in (module.clock,)
             if name is not None
         ),
         *(
-            f"input logic {sv_rendering._identifier(name)}"
+            f"input wire logic {sv_rendering._identifier(name)}"
             for name in (module.reset,)
             if name is not None
         ),
@@ -65,7 +65,7 @@ def _emit_ready_valid(module: ir_module.Module) -> str:
             ports.extend(
                 (
                     sv_boundary._logic_port("input", f"{name}_payload", port.type),
-                    f"input logic {name}_valid",
+                    f"input wire logic {name}_valid",
                     f"output logic {name}_ready",
                 )
             )
@@ -74,7 +74,7 @@ def _emit_ready_valid(module: ir_module.Module) -> str:
                 (
                     sv_boundary._logic_port("output", f"{name}_payload", port.type),
                     f"output logic {name}_valid",
-                    f"input logic {name}_ready",
+                    f"input wire logic {name}_ready",
                 )
             )
     declarations, materialized, render = sv_materialized._materialized_emission(module)
@@ -111,14 +111,14 @@ def _emit_credit(module: ir_module.Module) -> str:
     )
     count_width = max(1, endpoint.capacity.bit_length())
     ports = [
-        f"input logic {sv_rendering._identifier(module.clock)}",
-        f"input logic {sv_rendering._identifier(module.reset)}",
+        f"input wire logic {sv_rendering._identifier(module.clock)}",
+        f"input wire logic {sv_rendering._identifier(module.reset)}",
         *(
             sv_boundary._port_declaration(port)
             for port in module.ports
             if port.protocol is ir_interfaces.InterfaceProtocol.WIRE
         ),
-        f"input logic {endpoint.name}_return",
+        f"input wire logic {endpoint.name}_return",
         sv_boundary._logic_port(
             "output", f"{endpoint.name}_payload", endpoint.type
         ),
@@ -187,15 +187,15 @@ def _emit_vc_credit(module: ir_module.Module) -> str:
     count_width = max(1, capacity.bit_length())
     vc_width = max(1, (virtual_channels - 1).bit_length())
     ports = [
-        f"input logic {clock}",
-        f"input logic {reset}",
+        f"input wire logic {clock}",
+        f"input wire logic {reset}",
         *(
             sv_boundary._port_declaration(port)
             for port in module.ports
             if port.protocol is ir_interfaces.InterfaceProtocol.WIRE
         ),
-        f"input logic {name}_return",
-        f"input logic {sv_rendering._range(vc_width)}{name}_return_vc",
+        f"input wire logic {name}_return",
+        f"input wire logic {sv_rendering._range(vc_width)}{name}_return_vc",
         sv_boundary._logic_port("output", f"{name}_payload", endpoint.type),
         f"output logic {sv_rendering._range(vc_width)}{name}_vc",
         f"output logic {name}_send",
@@ -387,8 +387,8 @@ def _emit_connection_adapter(
         )
 
     ports = [
-        f"input logic {sv_rendering._identifier(module.clock)}",
-        f"input logic {sv_rendering._identifier(module.reset)}",
+        f"input wire logic {sv_rendering._identifier(module.clock)}",
+        f"input wire logic {sv_rendering._identifier(module.reset)}",
     ]
     for port in module.ports:
         name = sv_rendering._identifier(port.name)
@@ -396,27 +396,27 @@ def _emit_connection_adapter(
             if port.direction is ir_module.PortDirection.INPUT:
                 ports.extend((
                     sv_boundary._logic_port("input", f"{name}_payload", port.type),
-                    f"input logic {name}_valid",
+                    f"input wire logic {name}_valid",
                     f"output logic {name}_ready",
                 ))
             else:
                 ports.extend((
                     sv_boundary._logic_port("output", f"{name}_payload", port.type),
                     f"output logic {name}_valid",
-                    f"input logic {name}_ready",
+                    f"input wire logic {name}_ready",
                 ))
         elif port.protocol is ir_interfaces.InterfaceProtocol.CREDIT:
             if port.direction is ir_module.PortDirection.INPUT:
                 ports.extend((
                     sv_boundary._logic_port("input", f"{name}_payload", port.type),
-                    f"input logic {name}_send",
+                    f"input wire logic {name}_send",
                     f"output logic {name}_return",
                 ))
             else:
                 ports.extend((
                     sv_boundary._logic_port("output", f"{name}_payload", port.type),
                     f"output logic {name}_send",
-                    f"input logic {name}_return",
+                    f"input wire logic {name}_return",
                 ))
         elif (
             formal_assignments is not None

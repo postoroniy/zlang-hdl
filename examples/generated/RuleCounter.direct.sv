@@ -1,7 +1,7 @@
 `default_nettype none
 module RuleCounter (
-  input logic clk,
-  input logic rst,
+  input wire logic clk,
+  input wire logic rst,
   input wire logic increment,
   input wire logic clear,
   output logic [7:0] count_out

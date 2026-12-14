@@ -19,6 +19,7 @@ from zlang.source import SourceOrigin
 
 
 DIAGNOSTIC_SCHEMA = "zlang-diagnostic-v1"
+COMBINATIONAL_CYCLE = "ZL-SEMANTIC-COMBINATIONAL-CYCLE"
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,13 @@ class Diagnostic:
             raise ValueError("diagnostic message must not be empty")
         if any(not item for item in (*self.notes, *self.fixes)):
             raise ValueError("diagnostic notes and fixes must not be empty")
+
+    @property
+    def display_message(self) -> str:
+        """Show the repair alongside the cycle path in text and editor diagnostics."""
+        if self.code == COMBINATIONAL_CYCLE and self.fixes:
+            return f"{self.message}. {self.fixes[0]}"
+        return self.message
 
     def to_dict(self) -> dict[str, Any]:
         """Return the versioned public JSON representation."""

@@ -13,7 +13,7 @@ from zlang.backend.systemverilog.errors import SystemVerilogEmissionError
 
 CORE = r"""
 module zlang_fpga_mul_model #(parameter INPUT_REG=0, PIPE_REG=0, OUTPUT_REG=0)
- (input clk,rst,ce, input [17:0] a,b, input asign,bsign, output [35:0] p);
+ (input wire logic clk,rst,ce, input wire logic [17:0] a,b, input wire logic asign,bsign, output [35:0] p);
  wire [17:0] ax,bx;
  generate if (INPUT_REG) begin
    reg [17:0] aq,bq;
@@ -41,7 +41,7 @@ endmodule
 GOWIN = r"""
 module MULT18X18 #(parameter AREG=0,BREG=0,PIPE_REG=0,OUT_REG=0,
  ASIGN_REG=0,BSIGN_REG=0,SOA_REG=0, MULT_RESET_MODE="SYNC")
- (input [17:0] A,SIA,B,SIB, input ASIGN,BSIGN,ASEL,BSEL,CE,CLK,RESET,
+ (input wire logic [17:0] A,SIA,B,SIB, input wire logic ASIGN,BSIGN,ASEL,BSEL,CE,CLK,RESET,
  output [35:0] DOUT, output [17:0] SOA,SOB);
  generate if(AREG!=0 || BREG!=0 ||
  (PIPE_REG!=0 && PIPE_REG!=1) || (OUT_REG!=0 && OUT_REG!=1) ||
@@ -86,7 +86,7 @@ def ecp5_model():
     return (
         "module MULT18X18D #(\n"
         + ",\n".join(params)
-        + ") (input "
+        + ") (input wire logic "
         + ",".join(inputs)
         + ", output "
         + ",".join(outputs)

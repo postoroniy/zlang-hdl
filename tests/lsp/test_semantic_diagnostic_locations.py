@@ -669,6 +669,28 @@ def test_multiline_specialization_error_selects_the_supplied_argument(
         }
 
 
+def test_memory_feedback_reports_the_control_and_clears_on_registered_read(tmp_path):
+    source = (
+        "module Top {\n"
+        "    clock clk reset rst out q:u1\n"
+        "    memory m:mem<u1,2> {read_port r read_latency 0 collision read_first}\n"
+        "    m.r.address=m.r.read_data\n"
+        "    q=m.r.read_data\n"
+        "}\n"
+    )
+    path = tmp_path / "feedback.zhl"
+    path.write_text(source)
+    server = LspServer()
+    uri = path_to_uri(path)
+    [error] = _publish(server, path, source, 1)[uri]
+    assert error["code"] == "ZL-SEMANTIC-COMBINATIONAL-CYCLE"
+    assert error["range"]["start"] == {"line": 3, "character": 16}
+    assert "m.r.read_data -> m.r.read_data" in error["message"]
+    assert "read_latency 1" in error["data"]["fixes"][0]
+    assert error["data"]["fixes"][0] in error["message"]
+    assert _publish(server, path, source.replace("read_latency 0", "read_latency 1"), 2)[uri] == []
+
+
 def test_diagnostic_location_boundary_preserves_specific_error_and_metadata():
     origin = SourceOrigin(SourceSpan(3, 2, 3, 5), "expression", "file.zhl", "a" * 64)
     outer = SourceOrigin(SourceSpan(2, 1, 4, 2), "declaration", "file.zhl", "a" * 64)

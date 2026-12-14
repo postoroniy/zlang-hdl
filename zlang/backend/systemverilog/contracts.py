@@ -167,7 +167,7 @@ def emit_contracts(module: ir_module.Module) -> str:
 
     checker_name = f"{module.name}__zlang_contracts"
     declarations = ",\n".join(
-        "    input logic"
+        "    input wire logic"
         + ("" if item.width == 1 else f" [{item.width - 1}:0]")
         + f" {item.rtl_name}"
         for item in physical
