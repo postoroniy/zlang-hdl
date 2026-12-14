@@ -68,28 +68,30 @@ VERILATOR = shutil.which("verilator")
 # The RegBus declaration cleanup changes only two AxiCsrTop child module
 # suffixes. The parent/current RTL matches after those names are normalized,
 # and all 77 bindings match after dropping the artifact hash.
+# Explicit wire nets on module inputs change only the RTL spelling and
+# linked artifact/build hashes. All four binding sets retain their source maps.
 EXPECTED_ARTIFACTS = {
     ("hierarchical_protocol.zhl", "ProtocolTop"): (
-        "f5d21496e9bf9f2ab7ec2bc22425eed42112200c9ab1de1339bab221973377f9",
-        "27b5be46635bc51a1ee27525a50e8088a96927cc96ba6e9624da246f43cb50e5",
+        "14044d010969be6938b1e084f7499a1c55eb9c58f33c9bda7172b00a306d5e7b",
+        "ff09dda1f62914a8885165f0defcb293a3d03dd1a62602ad65149b3be71e1475",
         19,
     ),
     ("hierarchical_request_response.zhl", "HierarchicalRequestResponse"): (
-        "390546313c4a6390175ed575a42e344608987d9a2d2d07b2b9176bc2c6c46ef6",
-        "08284b7fd3441d18a21b06177b17c4ff74d1d38af096d8cf53a1de12786b3eca",
+        "3a4b9fb34f884543b28ea96d4425b81816cf7b474cd9078ae0113d00445079f4",
+        "cd1bf5d10baa44bd0ff54531c64269114248886652a3910e566c436e99f4cfd0",
         27,
     ),
     ("simple_dma.zhl", "SimpleDMA"): (
         # Request/response buffers retain their frozen conservative admission
         # rule and therefore use the explicitly distinct helper family after
         # ordinary ready/valid FIFOs gained full pop/push replacement.
-        "222ccfa5783d0b57bcc411b78e5dc9292738df858078a323aafb14aaa7e072ff",
-        "c89ce516749c1aba655703e2453dcf359c3c0c1bda53c393c92605ed21bef25a",
+        "c4cf00530d5990367e09a96ad0a0833282ce01bef321485032e5f6a716d5a389",
+        "6030055bd1532582c7e64b4e98bbd605082de9fbf6874888e7fb312eef415330",
         29,
     ),
     ("axi_csr_top.zhl", "AxiCsrTop"): (
-        "61f1d7b0760cfb9090fbeae0de159b96ff77cdfc6a5adea2017a5ece8c1e4b27",
-        "ea0418a3d7c0f4a6b8bed8e007f9cdea464463ab6466716cc8a113df6d0b27fe",
+        "899ccc0d430dd50b82df8ed2443f72c1c7c419b819decbf3e6bc95ae51622a71",
+        "56a81b508b9d4ff7decf626e47bab82446d9b3296d0cd5fb1f6da2318d9ae0a3",
         77,
     ),
 }
