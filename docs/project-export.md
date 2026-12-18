@@ -5,6 +5,12 @@ wrapper. The initial format is `tiny-tapeout`, implemented by
 `zlang.export_formats.tiny_tapeout.prepare_project`. This is a source-checkout
 feature; it does not change the published a24 downloads.
 
+Use [a trusted external Python wrapper](#trusted-python-wrappers) when you
+want your own packaging logic. The compile option `--export` accepts a
+Python file. The built-in command `zlang export` accepts a format name.
+Both use the selected project's mappings. Only the built-in format performs
+the Tiny Tapeout checks described below.
+
 ## Counter example
 
 Create a project directory with the source below saved as `src/counter.zhl`
@@ -270,3 +276,61 @@ Missing execution tools fail with an explicit `UNAVAILABLE` diagnostic. The
 actual-RTL reference uses independent old-state memory equations, depth 8 and
 30-second formal limits; changing old collision to new must produce a
 counterexample.
+
+## Trusted Python wrappers
+
+On Linux, you can package the compiler's Direct SystemVerilog output with a
+Python file you have reviewed. This source-checkout feature runs code in the
+compiler process with your user privileges. **There is no sandbox.** Review
+imports and external commands as well as the script. A hash pins the script
+alone. Normal compilation, project metadata and the built-in Tiny Tapeout
+command never select this hook automatically.
+
+For the counter project above, save this file as `wrappers/package.py`.
+
+```python
+ZLANG_EXPORT_API = 1
+
+def export(*, ir, artifact, project, profile, output, argv, wrapper_sha256):
+    output.mkdir()
+    if argv == ["--write-top"]:
+        (output / "top.txt").write_text(ir.name, encoding="utf-8")
+    (output / "design.sv").write_bytes(artifact.text.encode("utf-8"))
+    for image in artifact.companions:
+        path = output / image.logical_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(image.text.encode("ascii"))
+```
+
+With the lock up to date, run the following command from the project root.
+
+```sh
+zlang src/counter.zhl --project zlang.toml --profile tt \
+  --export wrappers/package.py --output build/counter-package -- --write-top
+```
+
+The example passes `["--write-top"]` to the wrapper, which writes the
+selected module name to `top.txt`. Use a fresh output path. Add `--wrapper-sha256 HEX` with the reviewed
+lowercase SHA-256 before the optional `--` separator to reject other script
+bytes before execution. Only arguments after the separator enter `argv`.
+The wrapper filename stem must be a Python identifier. Symlinked wrapper
+paths and symlinked output parents are rejected.
+
+API v1 is the default. The keyword names above are the call contract.
+`ir` is the selected module and `artifact` is the same `BackendArtifact`
+produced by ordinary emission, including selected project mappings.
+`project` is the absolute manifest path, `profile` the selected name and
+`wrapper_sha256` the digest of the executed bytes. Use relative references
+inside the package. The wrapper creates `output`, a temporary sibling of the
+requested directory, and returns normally with `None`. It must finish all
+writes before returning. Store logs as files in the package.
+
+Include at least one unchanged UTF-8 copy of the emitted HDL with a `.sv`
+or `.v` suffix and preserve companion paths and bytes. Only regular files
+and directories are accepted. ZLang reserves `zlang-export.json` for its
+receipt, including compiler, input, wrapper, argument and output identities.
+It rechecks inputs and publishes the directory atomically without replacing
+an existing destination. Exceptions, explicit process exits via `SystemExit`
+and missing RTL fail the command. Wrapper side effects outside the staging
+directory cannot be rolled back. A receipt records packaging only and makes
+no claim about synthesis, timing or signoff.

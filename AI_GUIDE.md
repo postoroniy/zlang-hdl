@@ -186,7 +186,15 @@ a specialization has executed formal qualification.
 For project delivery, use the [project export guide](docs/project-export.md).
 `zlang export --format tiny-tapeout` prepares the wrapper and can run a pinned
 Yosys topology check. Use its receipt to distinguish preparation from
-synthesis checking. The compiler checks combinational feedback through ZLang
+synthesis checking. For custom Linux packaging, use
+[`--export wrappers/NAME.py`](docs/project-export.md#trusted-python-wrappers)
+only when the user explicitly selects trusted Python. Review the code,
+pin its digest with `--wrapper-sha256` when available, and use a fresh
+`--output` directory. Pass wrapper arguments after `--`. Keep the original
+RTL and companions intact. The packaging receipt does not establish timing
+or synthesis success.
+
+The compiler checks combinational feedback through ZLang
 hierarchy and storage boundaries. Check opaque HDL under its separate
 physical and executable model contracts.
 

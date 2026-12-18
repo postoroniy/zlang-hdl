@@ -149,7 +149,7 @@
     {
       "mode": "0644",
       "path": "AI_GUIDE.md",
-      "sha256": "70fcfa851403e01835e1a64c91bc1ecba6d7f8b66b8d5c807ba4a9857ea0a9f6"
+      "sha256": "abd47e15c8f7489a5ce8882f46e3594f70d96ceb00f9739a20b6840b954b60b9"
     },
     {
       "mode": "0664",
@@ -214,7 +214,7 @@
     {
       "mode": "0644",
       "path": "README.md",
-      "sha256": "0c609e929dbb8880bf004bdbb22bd6c7e24e33fa194e10cc2e3d0bbd8bdec346"
+      "sha256": "7c46889397b65f3bf9f8065bbca4a85ce4a7552654ce4b39db54fbdc72b66402"
     },
     {
       "mode": "0644",
@@ -239,7 +239,7 @@
     {
       "mode": "0664",
       "path": "bugs.md",
-      "sha256": "03e202de01c152ea2c24fe6d7687dae4452886a83e154e2dce4cf8d0d758b259"
+      "sha256": "4ab3fa78d29c6a13da0b6f09e3d51270c5915fe43dd5ce92b552d588c89d9434"
     },
     {
       "mode": "0644",
@@ -249,7 +249,7 @@
     {
       "mode": "0644",
       "path": "docs/ZLang-HDL-Language-Reference.pdf",
-      "sha256": "17177a87e9185d503f133252198a93be160b8a54ae12adf04edaf72986545a14"
+      "sha256": "7ce5e64e2412d480c28713445eac11218c3fbb80560c5f37de780dd1a044567e"
     },
     {
       "mode": "0644",
@@ -259,12 +259,12 @@
     {
       "mode": "0644",
       "path": "docs/ZLang-HDL-User-Guide.pdf",
-      "sha256": "d499c5d499d6d564de7cfa217ebed831b7efceba865864e89f5a88c7d371f9a2"
+      "sha256": "4c0da7e226133862149aa639b3556c00e8b06a7fc80feaab6d866790b35dc844"
     },
     {
       "mode": "0644",
       "path": "docs/backends-tooling.md",
-      "sha256": "b43d6d783520902cc50d71da73c6a236619eb624f73a224e7d6edefcae9110d1"
+      "sha256": "35e224d05178d271adf34503f3b0a4af9cb716cb63d0897356a36244641eb985"
     },
     {
       "mode": "0644",
@@ -364,7 +364,7 @@
     {
       "mode": "0644",
       "path": "docs/language-quick-reference.md",
-      "sha256": "61a414ce26657d41067b70b6a842c0f6ef188bc69483ebd9c42987bc45dcb82b"
+      "sha256": "26a50b89a81631dfba2417eae313110a876719f534af1dec1eac5cb262fc9f7f"
     },
     {
       "mode": "0644",
@@ -439,7 +439,7 @@
     {
       "mode": "0644",
       "path": "docs/project-export.md",
-      "sha256": "8bde40696c4c0241a36bfa4a2793093fe54fd2a1e36e6132a16b3fd717cad332"
+      "sha256": "ff4c09fb1f359c5ee3b41042b2857fead8815d7d17f54dfeff18ac8cb5553053"
     },
     {
       "mode": "0644",
@@ -2269,7 +2269,7 @@
     {
       "mode": "0644",
       "path": "release/status.json",
-      "sha256": "19520a3f45341c15645cd0121303c6df5ab0edb44ac2d5e8b3f75ed3ffcf151e"
+      "sha256": "a65c8a26144c2dea7b828f798ea3178be69399cc2223cc0eeaec19b049a4b3ab"
     },
     {
       "mode": "0644",
@@ -3894,7 +3894,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_project_export.py",
-      "sha256": "279a7f9aa5325b88d1e54eaf3bdb5177ff8ac884c58197850de623dd5e2cb21f"
+      "sha256": "fc2b95b4f65079fe4251eee2fee38f53d873fa528f661622352e94c8192736ec"
     },
     {
       "mode": "0644",
@@ -6789,12 +6789,12 @@
     {
       "mode": "0644",
       "path": "zlang/cli_arguments.py",
-      "sha256": "843a8bcde5c33e6d4c9300909a44c5916588427dcacde18e70824ce4c30a86c9"
+      "sha256": "247958c048c5f6b6ce0a3a216287b1da54e7555daafe5392c215e4a961d32802"
     },
     {
       "mode": "0664",
       "path": "zlang/cli_command.py",
-      "sha256": "2c61b9fd0ea627fcb8992a47fce47f1e03bc81b4c72559c7bd4aa68cd46677ee"
+      "sha256": "5f1bb27a7c6cc194b69ae83e1b51ef29a85fe3a1908c5e5031b0582f80df5075"
     },
     {
       "mode": "0644",
@@ -6890,6 +6890,11 @@
       "mode": "0664",
       "path": "zlang/compilation_session.py",
       "sha256": "b3aad9af0fe5b5c6f46858057b83c77fe3378d3d86b5f687472e11fd603a287f"
+    },
+    {
+      "mode": "0644",
+      "path": "zlang/compile_export.py",
+      "sha256": "47756e8dd8a509ce27302dddd1709f964f13dc6dfc59b2f52215b6006464db76"
     },
     {
       "mode": "0664",

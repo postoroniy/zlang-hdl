@@ -41,6 +41,7 @@ class CompiledSource:
     source_bytes: bytes
     source_digest: str
     checked_module_names: tuple[str, ...]
+    export_inputs: dict[Path, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -245,6 +246,7 @@ def compile_source_request(
         checked_module_names if checked_module_names else (arguments.top,)
     )
     result = None
+    export_inputs = None
     for compile_top in compile_tops:
         try:
             compile_options = {
@@ -275,6 +277,9 @@ def compile_source_request(
                     source_text,
                     **compile_options,
                 )
+                if getattr(arguments, "export", None) is not None:
+                    from zlang.compile_export import snapshot
+                    export_inputs = snapshot(result.physical_inputs, arguments, source_digest)
                 # Demand the normal selected/planned hardware while source and
                 # top diagnostics are still handled by this request boundary.
                 result.ir
@@ -293,11 +298,23 @@ def compile_source_request(
                 ) from error
             raise
     assert result is not None
-    return CompiledSource(result, source_bytes, source_digest, checked_module_names)
+    return CompiledSource(result, source_bytes, source_digest, checked_module_names, export_inputs)
 
 def run_compile_command(effective_argv: list[str]) -> int:
     parser = cli_arguments._build_compile_parser()
+    wrapper_args = []
+    split = effective_argv.index("--") if "--" in effective_argv else len(effective_argv)
+    if "--export" in effective_argv[:split]:
+        parser.allow_abbrev = False
+        wrapper_args = effective_argv[split + 1:]
+        effective_argv = effective_argv[:split]
+        for option in ("--export", "--project", "--profile", "--output", "--wrapper-sha256"):
+            if sum(arg.partition("=")[0] == option for arg in effective_argv) > 1:
+                parser.error(f"duplicate {option}")
     arguments = parser.parse_args(effective_argv)
+    if arguments.export is not None and "--export" not in effective_argv[:split]:
+        parser.error("spell out --export wrappers/NAME.py to run a local wrapper")
+    arguments.wrapper_args = wrapper_args
     constraint_requested = cli_arguments._validate_compile_arguments(parser, arguments)
 
     verification_work_directory = arguments.verification_work_dir
@@ -487,10 +504,12 @@ def _run_compile_request(
     direct_artifact = None
     simulation_state_bundle = None
     external_mappings = ()
-    if systemverilog_output is not None:
+    if systemverilog_output is not None or arguments.export is not None:
         try:
             if result.physical_inputs.project_manifest is not None:
                 manifest = project_api.ProjectManifest.load(result.physical_inputs.project_manifest)
+                if arguments.export is not None and arguments.profile not in manifest.profiles:
+                    parser.error("unknown export profile")
                 assert result.physical_inputs.project_lock is not None
                 lock = project_api.ProjectLock.load(result.physical_inputs.project_lock)
                 external_mappings = load_profile_external_mappings(
@@ -530,6 +549,17 @@ def _run_compile_request(
             parser.error(str(error))
         except SimulationStateError as error:
             parser.error(str(error))
+    if arguments.export is not None:
+        from zlang.compile_export import run_wrapper
+        try:
+            run_wrapper(arguments, compiled, direct_artifact)
+        except Exception as error:
+            print_cli_diagnostic(
+                DiagnosticError(f"Export failed: {type(error).__name__}: {error}", code="ZL-EXPORT-001"),
+                arguments.diagnostic_format,
+            )
+            return 1
+        return 0
     verification = cli_verification._run_requested_verification(
         parser,
         arguments,

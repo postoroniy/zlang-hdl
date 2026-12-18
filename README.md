@@ -28,7 +28,8 @@ The [quick reference](docs/language-quick-reference.md) is a syntax cheat sheet,
 not a fourth manual. [Documentation map](docs/README.md) separates current guides
 from historical engineering evidence.
 
-Project export from current source: [Tiny Tapeout Python wrapper](docs/project-export.md).
+This checkout supports [Tiny Tapeout export](docs/project-export.md) and
+[explicit trusted Python wrappers](docs/project-export.md#trusted-python-wrappers).
 This checkout feature does not replace the published a24 downloads.
 
 ## Try a checkout

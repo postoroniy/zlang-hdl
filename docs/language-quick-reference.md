@@ -415,6 +415,20 @@ Git revisions or other resolution inputs change, not before each simulation or
 RTL build. Compilation never fetches or rewrites the lock. Standalone sources
 without a manifest need no lock. See [project setup](projects-dependencies.md#reference-projects-dependencies).
 
+For a custom package on Linux, explicitly select a trusted Python file
+under the project root. This source-checkout action runs with your user
+privileges. It passes the selected IR and emitted RTL to the wrapper once.
+
+```sh
+zlang src/top.zhl --project zlang.toml --profile demo \
+  --export wrappers/package.py --output build/package -- --write-top
+```
+
+Use a fresh directory. Arguments after `--` belong to the wrapper. See
+[the Python example](backends-tooling.md#package-rtl-with-an-external-python-wrapper)
+for the API and receipt. Tiny Tapeout uses the separate built-in command
+`zlang export` with `--format tiny-tapeout`.
+
 In a `--events` JSONL schedule, `"repeat": N` repeats one event lazily for a
 bounded positive number of steps (at most 1,000,000 expanded events) without a
 project-specific generator.

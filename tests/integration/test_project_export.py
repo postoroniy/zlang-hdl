@@ -760,3 +760,126 @@ def test_synthesis_launch_error_has_terminal_status_and_logs(
     assert receipt["stages"][0]["timeout_seconds"] == 30
     assert (output / "synthesis.stdout.log").is_file()
     assert (output / "synthesis.stderr.log").read_text()
+
+
+TRUSTED_WRAPPER = """
+from pathlib import Path
+ZLANG_EXPORT_API = 1
+Path(__file__).with_suffix(".loaded").touch()
+
+def export(*, ir, artifact, project, profile, output, argv, wrapper_sha256):
+    assert ir.name == artifact.module == "tt_um_counter"
+    assert profile == "asic" and project.name == "zlang.toml"
+    output.mkdir()
+    (output / "top.sv").write_bytes(artifact.text.encode())
+    (output / "receipt.json").write_text(wrapper_sha256)
+    (output / "arguments").write_text(repr(argv))
+"""
+
+
+def _compile_action(root, banks=0):
+    source, project = _project(root, banks=banks)
+    wrapper = root / "wrappers" / "demo.py"
+    wrapper.parent.mkdir()
+    wrapper.write_text(TRUSTED_WRAPPER)
+    output = root / "build" / "example"
+    args = [str(source), "--project", str(project), "--profile", "asic", "--top", "tt_um_counter"]
+    action = ["--export", "wrappers/demo.py", "--output", str(output)]
+    return args, action, wrapper, output
+
+
+@pytest.mark.parametrize("banks", [0, 2])
+def test_compile_wrapper_exact_single_emission(tmp_path, banks):
+    from zlang.cli import main
+    from zlang import cli_command
+    from unittest.mock import patch
+
+    args, action, wrapper, output = _compile_action(tmp_path, banks)
+    direct = tmp_path / "direct.sv"
+    assert main(args + ["--systemverilog", str(direct)]) == 0
+    assert not wrapper.with_suffix(".loaded").exists()
+    digest = hashlib.sha256(wrapper.read_bytes()).hexdigest()
+    tail = ["--export", "--help", "with space", "--", "--profile"]
+    with patch.object(cli_command.sv_backend, "emit_artifact", wraps=emit_artifact) as emit:
+        assert main(args + action + ["--wrapper-sha256", digest, "--", *tail]) == 0
+        assert emit.call_count == 1
+    assert (output / "top.sv").read_bytes() == direct.read_bytes()
+    assert (output / "arguments").read_text() == repr(tail)
+    assert (output / "receipt.json").read_text() == digest
+    receipt = json.loads((output / "zlang-export.json").read_bytes())
+    assert receipt["wrapper_sha256"] == digest
+    assert receipt["rtl_sha256"] == hashlib.sha256(direct.read_bytes()).hexdigest()
+    assert receipt["files"]["top.sv"] == receipt["rtl_sha256"]
+    assert receipt["selected_ir_identity"]
+    assert {"zlang.toml", "zlang.lock", "src/top.zhl"} <= receipt["inputs"].keys()
+    if banks:
+        assert "ExampleRam" in direct.read_text()
+        assert "rtl/ram.sv" in receipt["inputs"]
+
+
+def test_compile_wrapper_requires_explicit_unambiguous_request(tmp_path):
+    from zlang.cli import main
+
+    args, action, wrapper, output = _compile_action(tmp_path)
+    wrapper.with_name("alias.py").symlink_to(wrapper)
+    output.parent.symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(SystemExit) as error:
+        main(args + action)
+    assert error.value.code == 2
+    output.parent.unlink()
+    for invalid in (
+        action + action[:2], action + ["--expor", action[1]], ["--expor", *action[1:]],
+        action + ["--check"], action + ["--wrapper-sha256", "a" * 64],
+        ["--export", "wrappers/alias.py", *action[2:]],
+        ["--export", str(wrapper), *action[2:]], action[2:],
+    ):
+        with pytest.raises(SystemExit) as error:
+            main(args + invalid)
+        assert error.value.code == 2
+    assert not wrapper.with_suffix(".loaded").exists()
+
+
+def test_compile_wrapper_rollback_and_diagnostic(tmp_path, capsys):
+    from zlang.cli import main
+
+    args, action, wrapper, output = _compile_action(tmp_path)
+    for fault in (
+        "pass", "raise SystemExit(0)", "output.mkdir(); raise RuntimeError('broken')",
+        "output.mkdir(); (output/'top.sv').write_text('other')",
+        "output.mkdir(); (output/'top.sv').symlink_to(project)",
+        "output.symlink_to(project.parent)",
+        "output.mkdir(); (output/'top.sv').write_text(artifact.text); project.write_text('')",
+    ):
+        wrapper.write_text(TRUSTED_WRAPPER.split("    output.mkdir()")[0] + f"    print(42)\n    {fault}\n")
+        assert main(args + action + ["--diagnostic-format", "json"]) == 1
+        streams = capsys.readouterr()
+        assert not streams.out
+        assert json.loads(streams.err)["code"] == "ZL-EXPORT-001"
+        assert not output.exists() and not list(output.parent.glob(".zlang-export-*"))
+
+
+def test_compile_wrapper_cannot_replace_concurrent_directory(tmp_path):
+    from zlang.cli import main
+
+    args, action, wrapper, output = _compile_action(tmp_path)
+    wrapper.write_text(TRUSTED_WRAPPER + "    (output.parent / 'example').mkdir()\n")
+    assert main(args + action) == 1
+    assert output.is_dir() and not list(output.iterdir())
+    assert not list(output.parent.glob(".zlang-export-*"))
+
+
+def test_compile_wrapper_rechecks_bytes_before_execution(tmp_path, monkeypatch, capsys):
+    from zlang.cli import main
+    from zlang import cli_command
+
+    args, action, wrapper, output = _compile_action(tmp_path)
+
+    def replace_after_emit(*params, **options):
+        product = emit_artifact(*params, **options)
+        wrapper.write_text(TRUSTED_WRAPPER + "\n# changed\n")
+        return product
+
+    monkeypatch.setattr(cli_command.sv_backend, "emit_artifact", replace_after_emit)
+    assert main(args + action) == 1
+    assert "wrapper changed" in capsys.readouterr().err
+    assert not wrapper.with_suffix(".loaded").exists() and not output.exists()

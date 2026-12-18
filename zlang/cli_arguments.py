@@ -44,6 +44,7 @@ ARTIFACT_SINK_ATTRIBUTES = (
 )
 
 OWNED_OUTPUT_DIRECTORY_ATTRIBUTES = (
+    "output",
     "verification_bundle",
     "verification_work_dir",
     "simulation_state_bundle",
@@ -316,6 +317,12 @@ def _build_compile_parser() -> argparse.ArgumentParser:
     parser.add_argument("source", type=Path, help=f"input {SOURCE_SUFFIX} file")
     primary_actions = parser.add_argument_group("primary actions")
     primary_actions.add_argument(
+        "--export", type=Path, metavar="wrappers/NAME.py",
+        help="execute trusted project Python with your privileges (options after --)",
+    )
+    primary_actions.add_argument("--wrapper-sha256", help="require these exact wrapper bytes by SHA-256")
+    primary_actions.add_argument("--output", type=Path, help="fresh directory for --export")
+    primary_actions.add_argument(
         "--check",
         action="store_true",
         help="check syntax and semantics without emitting an artifact",
@@ -567,6 +574,20 @@ def _build_compile_parser() -> argparse.ArgumentParser:
 def _validate_compile_arguments(
     parser: argparse.ArgumentParser, arguments: argparse.Namespace,
 ) -> bool:
+    if arguments.export is not None:
+        if not arguments.project or not arguments.profile or not arguments.output:
+            parser.error("--export requires --project, --profile and --output")
+        if arguments.check or arguments.verify or has_explicit_artifact_sink(arguments):
+            parser.error("--export is a standalone artifact action")
+        from zlang.compile_export import validate_request
+        try:
+            validate_request(arguments)
+        except (ValueError, OSError, RuntimeError) as error:
+            parser.error(str(error))
+    elif arguments.output is not None:
+        parser.error("--output requires --export")
+    elif arguments.wrapper_sha256 is not None:
+        parser.error("--wrapper-sha256 requires --export")
     if arguments.check and has_explicit_artifact_sink(arguments):
         parser.error("--check cannot be combined with artifact output options")
     if arguments.check and arguments.verify:
