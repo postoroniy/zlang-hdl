@@ -1,0 +1,5 @@
+// Interpret a raw W-bit word as two's complement and widen its bit pattern.
+// N must be at least W. The result is an exact N-bit raw word.
+fn sign_extend_bits<W,N>(word : bits<W>) -> bits<N> {
+    extend<N>(bitcast<sint<W>>(word))
+}

@@ -254,7 +254,7 @@
     {
       "mode": "0644",
       "path": "docs/ZLang-HDL-Standard-Library-Guide.pdf",
-      "sha256": "02e4a1afd92f240d84fd4f0b3b5d0ebd7aba0f64ee6620a058f69ab4b2c1fc68"
+      "sha256": "b6f7f5d6dfaa812505ca0c8008306a7ff826e58ff654c09d25c9b710bd6cb1d3"
     },
     {
       "mode": "0644",
@@ -589,7 +589,7 @@
     {
       "mode": "0644",
       "path": "docs/stdlib-api.md",
-      "sha256": "db9a2c89a418d75617c3f191c3c103d665451920feeef8a1a1de36f895adf0e6"
+      "sha256": "7276de7e7389a7831ad0ce333ad30bcc39fdffc3f1678d946232ca8d5b5f0bb3"
     },
     {
       "mode": "0644",
@@ -609,7 +609,7 @@
     {
       "mode": "0644",
       "path": "docs/stdlib-overview.md",
-      "sha256": "916185cf2e3afc54d3fcbc64f629808633867522d1503e1d53708001b0fb5afe"
+      "sha256": "b76d431a056988824b3fbca0d599fdcd4d601ed25fc73a5eb79d22e9bd64c8d3"
     },
     {
       "mode": "0644",
@@ -1294,7 +1294,7 @@
     {
       "mode": "0644",
       "path": "examples/extended_add.zhl",
-      "sha256": "15cbc54422ad7cb7fb2b898fabe1c023c3110c794ce015c661e7ef8124cf9aa8"
+      "sha256": "de77ff1be9135365e17681d84fb9ac077da089d83c1e725680489f651f69ec9d"
     },
     {
       "mode": "0644",
@@ -1409,7 +1409,7 @@
     {
       "mode": "0644",
       "path": "examples/fpga/gpio.zhl",
-      "sha256": "ca29b3eace76e914b255abace88613bf95dc9ce44607e51e4ac42f94c99c9a24"
+      "sha256": "fbd55c4659f405235d739d23a32bb76ca4961e774b17da4450b78d611256c4d1"
     },
     {
       "mode": "0644",
@@ -2039,7 +2039,7 @@
     {
       "mode": "0644",
       "path": "examples/structural/crc_parallel.zhl",
-      "sha256": "017c129153c257306ab4fa495e64174ce7d228634fa22a316da8652c24f81907"
+      "sha256": "53bef6cb82d5ed62a4837901b7cf5a640acf12c5dbc1cc13b2fa9bb17feee271"
     },
     {
       "mode": "0644",
@@ -2269,7 +2269,7 @@
     {
       "mode": "0644",
       "path": "release/status.json",
-      "sha256": "a65c8a26144c2dea7b828f798ea3178be69399cc2223cc0eeaec19b049a4b3ab"
+      "sha256": "d9fe99b4fd9ab89740c9cae5b5ac1a86b0c91c379e1e287a7b0217fb83219cf4"
     },
     {
       "mode": "0644",
@@ -2389,7 +2389,7 @@
     {
       "mode": "0644",
       "path": "stdlib/bus/ahb_lite.zhl",
-      "sha256": "d620b3208a7601e35d60809bc79dd18048cdb4767e99202cf1d7f1fb3150a292"
+      "sha256": "9d17895221762732e5bb4fc16a50c3f5d8588fc85f29eebbd1b6a25da115b9c4"
     },
     {
       "mode": "0644",
@@ -2404,7 +2404,7 @@
     {
       "mode": "0644",
       "path": "stdlib/bus/axi4_exclusive.zhl",
-      "sha256": "fd35eeb82238343cf9cde2626885f28aa0e184c202d8f7e8cd8c9392e3f7c177"
+      "sha256": "3e5e0608775760bb0ca07c58abb8be3e05470be6d949a82276fac26cf305e66b"
     },
     {
       "mode": "0644",
@@ -2564,7 +2564,7 @@
     {
       "mode": "0644",
       "path": "stdlib/dsp/cordic_vectoring.zhl",
-      "sha256": "729991ac50ae1f375c91ef8464c70029e10244df0db1fe5b84c59594a4ea0b7d"
+      "sha256": "d7ef6b98536bd8a25d5b4a56750762bb98bd1f495ab4d3f42f1a4438666479c1"
     },
     {
       "mode": "0644",
@@ -2618,6 +2618,11 @@
     },
     {
       "mode": "0644",
+      "path": "stdlib/math/bits.zhl",
+      "sha256": "34e2984fc0be2947ddab9a04668a4f409745d53cccbaf97ef7045710d5f53d26"
+    },
+    {
+      "mode": "0644",
       "path": "stdlib/math/complex.zhl",
       "sha256": "511a76d60ea7d3345931878e5ef4242dc6c1d14e0d0fa3ff81a44fbf33091592"
     },
@@ -2634,7 +2639,7 @@
     {
       "mode": "0644",
       "path": "stdlib/math/fp.zhl",
-      "sha256": "6d2ae66dd7b4a6ea37f9d8fab9de39dc78b6ad8c19dfbc295ce9e5e97852c093"
+      "sha256": "4b86fe48c8e467198319120b2e4998c63e738faa36189196018cc8afd98b41cd"
     },
     {
       "mode": "0644",
@@ -2644,7 +2649,7 @@
     {
       "mode": "0644",
       "path": "stdlib/math/fp_convert.zhl",
-      "sha256": "2537c111305a184c610729a1f47b73ff91d42ead91339aebcb214e051428bae4"
+      "sha256": "695365de1099d559ce939cf84a919f591eafba21d817de550171301dbe06dbcf"
     },
     {
       "mode": "0644",
@@ -2659,22 +2664,22 @@
     {
       "mode": "0644",
       "path": "stdlib/peripheral/capture.zhl",
-      "sha256": "41d17c3f462bd7c9f2c4e64115348f751320ae61e3035910ccef642d41a391f5"
+      "sha256": "0c71613f336dac6a3c90c40f32a0c0fd9fe33872b181c6a0bc6109c19a43bea8"
     },
     {
       "mode": "0644",
       "path": "stdlib/peripheral/gpio.zhl",
-      "sha256": "96d989add288a8298e92c23693e5be8a451cd0e2838d02dc17742fd34c14b236"
+      "sha256": "91f37a26d907104e1eb014b93ea4ae03d253eb138421423b1c9b6f43b2a0f78a"
     },
     {
       "mode": "0644",
       "path": "stdlib/peripheral/i2c.zhl",
-      "sha256": "130a0d5269a32b4035c41986fefee796f12b7ef01e06062868302a5c7ce46d14"
+      "sha256": "b90749c45465d9a38219ba17db519ae4551c99c5bd53fc05945fc10ef494f96a"
     },
     {
       "mode": "0644",
       "path": "stdlib/peripheral/pwm.zhl",
-      "sha256": "5ff1c7ed5e525449321a95cd5795e8a4cec395147aeb3c5c8ad2f5e7755b2110"
+      "sha256": "c736d45e8841b8cdb4e3a9714202764de48fe84b8480b9b48e2ec306f96fc382"
     },
     {
       "mode": "0644",
@@ -2684,17 +2689,17 @@
     {
       "mode": "0644",
       "path": "stdlib/peripheral/spi.zhl",
-      "sha256": "ed9a461d24089c1f21d5e3f8f0b73ada73c9abcc7c787e209da245ecec1cb7b4"
+      "sha256": "85d383ecb40d502b36a13ac98a070db0cfc2d6201da1ceccce023ffa34f37825"
     },
     {
       "mode": "0644",
       "path": "stdlib/peripheral/timer.zhl",
-      "sha256": "6f50a31af85693368771b563672560f4f06c7d74e9f411fa3015e9f127970d23"
+      "sha256": "500e1c6a602ffedc515ec3bd7be179cd0c288b0c2ee8a0244f980b863591fde1"
     },
     {
       "mode": "0644",
       "path": "stdlib/peripheral/uart.zhl",
-      "sha256": "e8b6ed6c08a50000a0620eca76d7301fb223afc932221d985625ba416b92027d"
+      "sha256": "73f42faad82bf74d46c8fedfb100d6d97ce9f41a207c997ef6971936c784fbc0"
     },
     {
       "mode": "0644",
@@ -2709,7 +2714,7 @@
     {
       "mode": "0644",
       "path": "stdlib/soc/rv32i.zhl",
-      "sha256": "1aeccbf0938816fc64ce27d34fd47ebc78438c2b26622f3106a04db668ef9da9"
+      "sha256": "0afa50655cb0c27e928cf0a1ff6ad929cc69c279d56ce544e7ea1f01cb1bd1b0"
     },
     {
       "mode": "0644",
@@ -2739,7 +2744,7 @@
     {
       "mode": "0644",
       "path": "stdlib/stream/serialization.zhl",
-      "sha256": "f8372e7d33e0d917ebaa8f8a434c0290f2a7a12a53060f4449eb69643e26b577"
+      "sha256": "ea76e69107dc28f18d00e4f0c797b9cacf005a143e65f4bc0e6d2422f7048424"
     },
     {
       "mode": "0644",

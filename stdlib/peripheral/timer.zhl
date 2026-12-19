@@ -57,7 +57,7 @@ module PeriodicTimer32RegBus32<PERIOD=1000> {
     present=read_only | bank.registers.events.CONTROL.value.read_hit
     invalid=~present | (writing & read_only) | (0)
     old_word=bank.registers.events.CONTROL.value.read_hit ? bitcast<bits<32>>(bank.registers.state.CONTROL.value) : (zeros<32>)
-    bank.cfg_period=extend<32>(PERIOD)
+    bank.cfg_period=extend(PERIOD)
     bank.count=core.count
     core:PeriodicTimer32<PERIOD=PERIOD> {reset_active enable=bitcast<bits<32>>(bank.registers.state.CONTROL.value )[0]}
     tick=core.tick

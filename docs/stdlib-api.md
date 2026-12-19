@@ -5009,6 +5009,22 @@ out output : rv<fixed<OW,OF>>
 
 [Exact declaration](../stdlib/dsp/polyphase.zhl#L106) · [Contract and restrictions](stdlib-multirate-coding.md)
 
+## `std.math.bits`
+
+Import: `import std.math.bits`.
+
+[Component contracts](stdlib-overview.md) · [Source](../stdlib/math/bits.zhl)
+
+### `sign_extend_bits` — function
+
+Interpret a raw W-bit word as two's complement and widen its bit pattern. N must be at least W. The result is an exact N-bit raw word.
+
+```text
+fn sign_extend_bits<W,N>(word : bits<W>) -> bits<N>
+```
+
+[Exact declaration](../stdlib/math/bits.zhl#L3) · [Contract and restrictions](stdlib-overview.md)
+
 ## `std.math.complex`
 
 Import: `import std.math.complex`.
@@ -5286,7 +5302,7 @@ Complete non-iterative operation selection; div/sqrt finite datapaths belong to 
 fn fp_compute<E,F,W=1+E+F>(request:FpRequest<W>) -> FpResult
 ```
 
-[Exact declaration](../stdlib/math/fp.zhl#L6) · [Contract and restrictions](stdlib-overview.md)
+[Exact declaration](../stdlib/math/fp.zhl#L7) · [Contract and restrictions](stdlib-overview.md)
 
 ### `BinaryFloatFast` — module
 
@@ -5298,7 +5314,7 @@ in request:FpRequest<W>
 out result:FpResult
 ```
 
-[Exact declaration](../stdlib/math/fp.zhl#L53) · [Contract and restrictions](stdlib-overview.md)
+[Exact declaration](../stdlib/math/fp.zhl#L54) · [Contract and restrictions](stdlib-overview.md)
 
 ### `RvBinaryFloat` — module
 
@@ -5315,7 +5331,7 @@ out output:rv<FpResult>
 in cancel:bit
 ```
 
-[Exact declaration](../stdlib/math/fp.zhl#L63) · [Contract and restrictions](stdlib-overview.md)
+[Exact declaration](../stdlib/math/fp.zhl#L64) · [Contract and restrictions](stdlib-overview.md)
 
 ## `std.math.fp_arithmetic`
 
@@ -5376,7 +5392,7 @@ Import: `import std.math.fp_convert`.
 fn fp_from_integer<E,F,X=E+5>(value:bits<64>,word:bit,unsigned_integer:bit,rounding:u3) -> FpResult
 ```
 
-[Exact declaration](../stdlib/math/fp_convert.zhl#L3) · [Contract and restrictions](stdlib-overview.md)
+[Exact declaration](../stdlib/math/fp_convert.zhl#L4) · [Contract and restrictions](stdlib-overview.md)
 
 ### `fp_to_integer` — function
 
@@ -5384,7 +5400,7 @@ fn fp_from_integer<E,F,X=E+5>(value:bits<64>,word:bit,unsigned_integer:bit,round
 fn fp_to_integer<E,F,W=1+E+F,X=E+5>(value:bits<W>,word:bit,unsigned_integer:bit,rounding:u3) -> FpResult
 ```
 
-[Exact declaration](../stdlib/math/fp_convert.zhl#L11) · [Contract and restrictions](stdlib-overview.md)
+[Exact declaration](../stdlib/math/fp_convert.zhl#L12) · [Contract and restrictions](stdlib-overview.md)
 
 ### `fp_convert` — function
 
@@ -5392,7 +5408,7 @@ fn fp_to_integer<E,F,W=1+E+F,X=E+5>(value:bits<W>,word:bit,unsigned_integer:bit,
 fn fp_convert<SE,SF,DE,DF,SW=1+SE+SF,X=DE+5,Z=SE+DE+5>(value:bits<SW>,rounding:u3) -> FpResult
 ```
 
-[Exact declaration](../stdlib/math/fp_convert.zhl#L37) · [Contract and restrictions](stdlib-overview.md)
+[Exact declaration](../stdlib/math/fp_convert.zhl#L38) · [Contract and restrictions](stdlib-overview.md)
 
 ## `std.math.fp_format`
 
@@ -6094,7 +6110,7 @@ out reg rd_index : u5 = 0
 interface bus : RegBus<32,32>.requester
 ```
 
-[Exact declaration](../stdlib/soc/rv32i.zhl#L6) · [Contract and restrictions](stdlib-soc.md)
+[Exact declaration](../stdlib/soc/rv32i.zhl#L7) · [Contract and restrictions](stdlib-soc.md)
 
 ## `std.storage.core`
 
@@ -8041,4 +8057,4 @@ module Xc7z030TargetLibrary
 
 [Exact declaration](../stdlib/target/xilinx/xc7z030.zhl#L19) · [Contract and restrictions](../docs/target-platform-architecture-description.md)
 
-Inventory: 105 source namespaces; 555 top-level declarations.
+Inventory: 106 source namespaces; 556 top-level declarations.

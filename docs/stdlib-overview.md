@@ -9,6 +9,7 @@ directory name and is not a Python or user-package import.
 
 | Import | Purpose |
 | --- | --- |
+| `std.math.bits` | `sign_extend_bits<W,N>(word)` interprets a raw `bits<W>` word as signed and returns `bits<N>`. For example, `sign_extend_bits<12,32>(word)` widens a 12-bit immediate. Both widths are explicit and `N >= W` is required. |
 | `std.math.fixed` | Pure exact-width/inferred fixed-point abs, clamp, min/max, MAC and explicit quantization helpers, plus compatibility components |
 | `std.math.complex` | Generic `Complex<T>`/`Butterfly<S,D>`, nominal operators, explicit complex quantization |
 | `std.math.complex_fixed_18_16` | Compatibility Q2.16 complex multiply profile |

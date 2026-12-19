@@ -56,7 +56,7 @@ module Gpio8RegBus32 {
             bitcast<bits<32>>(regbus.request.payload.wdata),strobes))
     }
 
-    bank.sampled=bitcast<u32>(extend<32>(core.sampled))
+    bank.sampled=extend<32>(core.sampled)
     core:Gpio8 {reset_active pins_in
         data=bitcast<bits<32>>(bank.registers.state.OUTPUT.value)[7:0]
         oe=bitcast<bits<32>>(bank.registers.state.OE.value)[7:0]}

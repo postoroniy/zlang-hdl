@@ -1,4 +1,5 @@
 import std.bus.reg
+import std.math.bits
 
 // A little-endian, single-issue RV32I core for the bare-metal example.
 // One ordered bus is shared by fetch and data accesses. Faults halt the
@@ -26,20 +27,18 @@ module SocRv32i {
     reg initialized : bits<32> = 0
 
     opcode = instruction[6:0]
-    funct3 = bitcast<u3>(instruction[14:12])
+    funct3 : u3 = instruction[14:12]
     funct7 = instruction[31:25]
-    rd = bitcast<u5>(instruction[11:7])
-    rs1 = bitcast<u5>(instruction[19:15])
-    rs2 = bitcast<u5>(instruction[24:20])
+    rd : u5 = instruction[11:7]
+    rs1 : u5 = instruction[19:15]
+    rs2 : u5 = instruction[24:20]
     a = initialized[rs1] ? register_a.read_data : 0
     b = initialized[rs2] ? register_b.read_data : 0
-    imm_i = bitcast<u32>(extend<32>(bitcast<s12>(instruction[31:20])))
-    imm_s = bitcast<u32>(extend<32>(bitcast<s12>(concat(instruction[31:25],instruction[11:7]))))
-    imm_b = bitcast<u32>(extend<32>(bitcast<s13>(
-        concat(instruction[31],instruction[7],instruction[30:25],instruction[11:8],bitcast<bits<1>>(0)))))
-    imm_j = bitcast<u32>(extend<32>(bitcast<s21>(
-        concat(instruction[31],instruction[19:12],instruction[20],instruction[30:21],bitcast<bits<1>>(0)))))
-    imm_u = bitcast<u32>(concat(instruction[31:12],zeros<12>))
+    imm_i : s32 = extend(bitcast<s12>(instruction[31:20]))
+    imm_s : s32 = extend(bitcast<s12>(concat(instruction[31:25],instruction[11:7])))
+    imm_b : s32 = extend(bitcast<s13>(concat(instruction[31],instruction[7],instruction[30:25],instruction[11:8],0)))
+    imm_j : s32 = extend(bitcast<s21>(concat(instruction[31],instruction[19:12],instruction[20],instruction[30:21],0)))
+    imm_u : u32 = concat(instruction[31:12],zeros<12>)
 
     lui = opcode == 0x37
     auipc = opcode == 0x17
@@ -54,9 +53,12 @@ module SocRv32i {
     ecall = instruction == 0x00000073
     ebreak = instruction == 0x00100073
 
-    rhs = op_imm ? imm_i : b
+    rhs = op_imm ? bitcast<u32>(imm_i) : b
     shamt = truncate<5>(rhs)
-    signed_less = bitcast<s32>(a) < bitcast<s32>(rhs)
+    signed_a = bitcast<s32>(a)
+    signed_b = bitcast<s32>(b)
+    signed_rhs = bitcast<s32>(rhs)
+    signed_less = signed_a < signed_rhs
     unsigned_less = a < rhs
     alu_sub = op_reg & (funct7 == 0x20)
     alu_arshift = funct7 == 0x20
@@ -66,7 +68,7 @@ module SocRv32i {
         2 => signed_less ? 1 : 0
         3 => unsigned_less ? 1 : 0
         4 => a ^ rhs
-        5 => alu_arshift ? bitcast<u32>(bitcast<s32>(a) >> shamt) : (a >> shamt)
+        5 => alu_arshift ? bitcast<u32>(signed_a >> shamt) : (a >> shamt)
         6 => a | rhs
         else => a & rhs
     }
@@ -83,21 +85,21 @@ module SocRv32i {
     branch_taken : bit = switch funct3 {
         0 => a == b
         1 => a != b
-        4 => bitcast<s32>(a) < bitcast<s32>(b)
-        5 => bitcast<s32>(a) >= bitcast<s32>(b)
+        4 => signed_a < signed_b
+        5 => signed_a >= signed_b
         6 => a < b
         else => a >= b
     }
     pc4 = truncate<32>(pc + 4)
     control_transfer = jal | jalr | (branch & branch_taken)
-    target = jalr ? (truncate<32>(a + imm_i) & 0xfffffffe) :
-                    truncate<32>(pc + (jal ? imm_j : imm_b))
+    target = jalr ? (truncate<32>(a + bitcast<u32>(imm_i)) & 0xfffffffe) :
+                    truncate<32>(pc + bitcast<u32>(jal ? imm_j : imm_b))
     next_pc = control_transfer ? target : pc4
     instruction_unaligned = control_transfer & (bitcast<bits<32>>(target)[1:0] != 0)
 
-    data_addr = truncate<32>(a + (store ? imm_s : imm_i))
+    data_addr = truncate<32>(a + bitcast<u32>(store ? imm_s : imm_i))
     byte_offset = truncate<2>(data_addr)
-    byte_shift : u5 = bitcast<u5>(concat(byte_offset,zeros<3>))
+    byte_shift : u5 = concat(byte_offset,zeros<3>)
     byte_access = (funct3 == 0) | (funct3 == 4)
     half_access = (funct3 == 1) | (funct3 == 5)
     unaligned = ~byte_access & (half_access ? byte_offset[0] : (byte_offset != 0))
@@ -125,9 +127,11 @@ module SocRv32i {
     bus.response.ready = ~reset_active & ((phase == 1) | (phase == 3))
 
     raw_load = bitcast<bits<32>>(bus.response.payload.rdata >> byte_shift)
+    signed_byte : u32 = sign_extend_bits<8,32>(raw_load[7:0])
+    signed_halfword : u32 = sign_extend_bits<16,32>(raw_load[15:0])
     load_result : u32 = switch funct3 {
-        0 => bitcast<u32>(extend<32>(bitcast<s8>(raw_load[7:0])))
-        1 => bitcast<u32>(extend<32>(bitcast<s16>(raw_load[15:0])))
+        0 => signed_byte
+        1 => signed_halfword
         2 => bus.response.payload.rdata
         4 => bitcast<u32>(extend<32>(raw_load[7:0]))
         else => bitcast<u32>(extend<32>(raw_load[15:0]))
@@ -139,7 +143,7 @@ module SocRv32i {
     write_rd = retire_now & (rd != 0) & (lui | auipc | jal | jalr | op_imm | op_reg | load)
 
     when bus.response.transfer & (phase == 1) & ~fetch_error {
-        instruction <- bitcast<bits<32>>(bus.response.payload.rdata)
+        instruction <- bus.response.payload.rdata
     }
     when (phase == 5) & ~reset_active {
         pc <- boot_address
@@ -187,7 +191,7 @@ module SocRv32i {
     rd_written <- write_rd
     when retire_now {
         retired_pc <- pc
-        retired_instruction <- bitcast<u32>(instruction)
+        retired_instruction <- instruction
         rd_index <- write_rd ? rd : 0
         rd_value <- write_rd ? value : 0
     }

@@ -233,7 +233,7 @@ module AXI4ExclusiveRamWitness {
     }
     priority normal_store > exclusive_store
     read_data = cells.read_data
-    exclusive_result = mux(exclusive_write, bitcast<bits<2>>(extend<2>(1)), zeros<2>)
+    exclusive_result = mux(exclusive_write, 0b01, zeros<2>)
     protocol_error = monitor.protocol_error | invalid_geometry
 }
 
@@ -290,7 +290,7 @@ where AW >= 1 && AW <= 64 && RIW >= 1 && RIW <= 32 &&
     incoming_read = backend_read_request.payload.address
     read_started = backend_read_request.transfer & incoming_read.lock
     monitor.replace_read = read_started
-    monitor.replace_read_id = bitcast<bits<32>>(extend<32>(incoming_read.id))
+    monitor.replace_read_id = extend<32>(incoming_read.id)
     read_admitted = generate(i in 0..D)
         (backend_read_request.transfer &
          (backend_read_request.payload.slot ==
@@ -316,7 +316,7 @@ where AW >= 1 && AW <= 64 && RIW >= 1 && RIW <= 32 &&
     reserve_needed = read_final & monitoring & ~selected_invalidated &
         successful_read_beat & backend_read_beat.payload.last
     monitor.reserve.payload = Axi4Address {
-        id=extend<32>(selected_read.id)
+        id=extend(selected_read.id)
         addr=selected_read.addr len=selected_read.len
         size=selected_read.size burst=selected_read.burst
         lock=selected_read.lock cache=selected_read.cache
@@ -327,9 +327,9 @@ where AW >= 1 && AW <= 64 && RIW >= 1 && RIW <= 32 &&
     allow_read_beat = ~reserve_needed | monitor.reserve_can_accept
     endpoint.backend_read_beat.valid = backend_read_beat.valid & allow_read_beat
     read_beat_resp = mux(backend_read_beat.payload.last != read_final,
-                 bitcast<bits<2>>(extend<2>(2)),
+                 0b10,
                  mux(successful_read_beat,
-                     mux(monitoring, bitcast<bits<2>>(extend<2>(1)), zeros<2>),
+                     mux(monitoring, 0b01, zeros<2>),
                      backend_read_beat.payload.resp))
     endpoint.backend_read_beat.payload = backend_read_beat.payload with {resp=read_beat_resp}
     backend_read_beat.ready = endpoint.backend_read_beat.ready & allow_read_beat
@@ -361,7 +361,7 @@ where AW >= 1 && AW <= 64 && RIW >= 1 && RIW <= 32 &&
     commit_attempt = backend_write_result.transfer & selected_write.lock
     monitor.conditional.valid = commit_attempt
     monitor.conditional.payload = Axi4Address {
-        id=extend<32>(selected_write.id)
+        id=extend(selected_write.id)
         addr=selected_write.addr len=selected_write.len
         size=selected_write.size burst=selected_write.burst
         lock=selected_write.lock cache=selected_write.cache
@@ -408,7 +408,7 @@ where AW >= 1 && AW <= 64 && RIW >= 1 && RIW <= 32 &&
                               mux(axi.b.transfer, 0, response_exclusive))
     axi.b.payload = Axi4WriteResponse {
         id=endpoint.axi.b.payload.id
-        resp=mux(response_exclusive, bitcast<bits<2>>(extend<2>(1)),
+        resp=mux(response_exclusive, 0b01,
                  endpoint.axi.b.payload.resp)
     }
     write_requests <- generate(i in 0..D)

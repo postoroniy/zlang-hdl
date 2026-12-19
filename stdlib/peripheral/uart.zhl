@@ -17,13 +17,13 @@ module UartTx8N1<DIVISOR=16> where DIVISOR >= 4 && DIVISOR <= 65535 {
     tx = reset_active ? 1 : (active ? frame[0] : 1)
     busy = active
     when input.transfer {
-        frame <- concat(bitcast<bits<1>>(1),input.payload,bitcast<bits<1>>(0))
+        frame <- concat(1,input.payload,0)
         remaining <- 10
-        timer <- extend<16>(DIVISOR-1)
+        timer <- extend(DIVISOR-1)
     } else when active {
         when timer == 0 {
             frame <- (frame>>1) | 0x200
-            timer <- extend<16>(DIVISOR-1)
+            timer <- extend(DIVISOR-1)
             remaining <- truncate<4>(remaining-1)
         } else { timer <- truncate<16>(timer-1) }
     }
@@ -55,17 +55,17 @@ module UartRx8N1<DIVISOR=16> where DIVISOR >= 4 && DIVISOR <= 65535 {
     lost <- lost | (complete & ~available)
     when store { data <- shift framing <- ~rx_sampled }
     when state == 0 {
-        when ~rx_sampled { state <- 1 timer <- extend<16>((DIVISOR>>1)-1) }
+        when ~rx_sampled { state <- 1 timer <- extend((DIVISOR>>1)-1) }
     } else when state == 4 {
         when rx_sampled { state <- 0 }
     } else when timer != 0 {
         timer <- truncate<16>(timer-1)
     } else when state == 1 {
         when rx_sampled { state <- 0 }
-        else { state <- 2 bit_index <- 0 timer <- extend<16>(DIVISOR-1) }
+        else { state <- 2 bit_index <- 0 timer <- extend(DIVISOR-1) }
     } else when state == 2 {
         shift <- (shift>>1) | (rx_sampled ? bitcast<bits<8>>(0x80) : zeros<8>)
-        timer <- extend<16>(DIVISOR-1)
+        timer <- extend(DIVISOR-1)
         when bit_index == 7 { state <- 3 }
         else { bit_index <- truncate<3>(bit_index+1) }
     } else when state == 3 { state <- rx_sampled ? 0 : 4 }
@@ -120,9 +120,9 @@ module Uart8N1RegBus32<DIVISOR=16> {
         wdata=bitcast<u32>(basic_peripheral_merge(old_word,
             bitcast<bits<32>>(regbus.request.payload.wdata),strobes))
     }
-    bank.cfg_divisor=extend<32>(DIVISOR)
-    bank.status=bitcast<u32>(concat(zeros<26>,bitcast<bits<1>>(receiver.busy),bitcast<bits<1>>(transmitter.busy),bitcast<bits<1>>(receiver.overrun),bitcast<bits<1>>(receiver.output.payload.framing_error),bitcast<bits<1>>(receiver.output.valid),bitcast<bits<1>>(transmitter.input.ready)))
-    bank.received=bitcast<u32>(concat(zeros<23>,bitcast<bits<1>>(receiver.output.payload.framing_error),receiver.output.payload.data))
+    bank.cfg_divisor=extend(DIVISOR)
+    bank.status=bitcast<u32>(concat(zeros<26>,receiver.busy,transmitter.busy,receiver.overrun,receiver.output.payload.framing_error,receiver.output.valid,transmitter.input.ready))
+    bank.received=bitcast<u32>(concat(zeros<23>,receiver.output.payload.framing_error,receiver.output.payload.data))
     transmitter:UartTx8N1<DIVISOR=DIVISOR> {reset_active}
     transmitter.input.valid=bank.registers.events.TX.value.write_hit
     transmitter.input.payload=bank.transmit[7:0]

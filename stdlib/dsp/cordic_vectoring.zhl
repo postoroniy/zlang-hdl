@@ -62,8 +62,8 @@ where (SW == 8 || SW == 12 || SW == 16) && SF == SW-2 && P == SW
     input.ready = advance
     output.valid = pending
     output.payload = PolarFixed { phase magnitude angle_defined }
-    raw_x : sint<W> = input.valid ? extend<W>(bitcast<sint<SW>>(input.payload.x)) : 0
-    raw_y : sint<W> = input.valid ? extend<W>(bitcast<sint<SW>>(input.payload.y)) : 0
+    raw_x : sint<W> = input.valid ? extend(bitcast<sint<SW>>(input.payload.x)) : 0
+    raw_y : sint<W> = input.valid ? extend(bitcast<sint<SW>>(input.payload.y)) : 0
     ax : uint<SW> = truncate(bitcast<uint<W>>(raw_x < 0 ? truncate<W>(-raw_x) : raw_x))
     ay : uint<SW> = truncate(bitcast<uint<W>>(raw_y < 0 ? truncate<W>(-raw_y) : raw_y))
     largest = ax > ay ? ax : ay

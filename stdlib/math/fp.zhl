@@ -1,5 +1,6 @@
 import std.math.fp_arithmetic
 import std.math.fp_convert
+import std.math.bits
 
 // Complete non-iterative operation selection; div/sqrt finite datapaths belong
 // to RvBinaryFloat below. This function also owns their exceptional results.
@@ -12,11 +13,11 @@ fn fp_compute<E,F,W=1+E+F>(request:FpRequest<W>) -> FpResult {
     right = fp_decode<E=E,F=F>(b)
     copied_sign = op == 9 ? right.sign : op == 10 ? ~right.sign : left.sign ^ right.sign
     signed_bits = concat(bitcast<bits<1>>(copied_sign),a[W-2:0])
-    sign_result = FpResult {value=extend<64>(signed_bits) flags=0 illegal=0}
-    class_result = FpResult {value=extend<64>(fp_classify<E=E,F=F>(a)) flags=0 illegal=0}
+    sign_result = FpResult {value=extend(signed_bits) flags=0 illegal=0}
+    class_result = FpResult {value=extend(fp_classify<E=E,F=F>(a)) flags=0 illegal=0}
     move_result = FpResult {
-        value=op == 22 ? extend<64>(request.integer[W-1:0])
-            : if W == 32 {bitcast<bits<64>>(extend<64>(bitcast<s32>(a)))} else {extend<64>(a)}
+        value=op == 22 ? extend(request.integer[W-1:0])
+            : if W == 32 {sign_extend_bits<32,64>(a)} else {extend(a)}
         flags=0 illegal=0
     }
     converted = if W == 32 {fp_convert<SE=11,SF=52,DE=E,DF=F>(request.integer,rm)}
@@ -29,9 +30,9 @@ fn fp_compute<E,F,W=1+E+F>(request:FpRequest<W>) -> FpResult {
     infinite_long = (op == 3) ? left.infinity | right.is_zero : left.infinity
     long_sign = op == 3 ? left.sign ^ right.sign : left.sign
     special = FpResult {
-        value=nan_long ? extend<64>(fp_nan<E=E,F=F>())
-            : infinite_long ? extend<64>(fp_infinity<E=E,F=F>(long_sign))
-            : extend<64>(concat(bitcast<bits<1>>(long_sign),zeros<E+F>))
+        value=nan_long ? extend(fp_nan<E=E,F=F>())
+            : infinite_long ? extend(fp_infinity<E=E,F=F>(long_sign))
+            : extend(concat(bitcast<bits<1>>(long_sign),zeros<E+F>))
         flags=invalid_long ? 16 : division_zero ? 8 : 0 illegal=rm > 4
     }
     op <= 1 ? fp_add<E=E,F=F>(a,b,op == 1,rm)
@@ -110,8 +111,8 @@ where ((E == 8 && F == 23) || (E == 11 && F == 52)) && W == 1+E+F
             phase <- 3 result <- FpResult {value=0 flags=0 illegal=1}
         } else when division {
             phase <- 1 count <- D
-            remainder <- extend<H>(bitcast<uint<F+1>>(a.significand))
-            divisor <- extend<H>(bitcast<uint<F+1>>(b.significand))
+            remainder <- extend(bitcast<uint<F+1>>(a.significand))
+            divisor <- extend(bitcast<uint<F+1>>(b.significand))
             quotient <- 0 result_scale <- truncate<X>(a.exponent-b.exponent-(F+4))
         } else when square_root {
             phase <- 2 count <- S remainder <- 0 root <- 0

@@ -33,11 +33,11 @@ where HALF_PERIOD >= 1 && HALF_PERIOD <= 65535 {
         transmit <- input.payload receive <- 0 remaining <- 8
         data_level <- input.payload[7]
     } else when state == 1 {
-        state <- 2 selected <- 1 timer <- extend<16>(HALF_PERIOD-1)
+        state <- 2 selected <- 1 timer <- extend(HALF_PERIOD-1)
     } else when state == 2 {
         when timer != 0 { timer <- truncate<16>(timer-1) }
         else {
-            timer <- extend<16>(HALF_PERIOD-1)
+            timer <- extend(HALF_PERIOD-1)
             clock_level <- ~clock_level
             when ~clock_level { receive <- (receive<<1) | extend<8>(bitcast<bits<1>>(miso_sampled)) }
             else {
@@ -100,9 +100,9 @@ module SpiMode0RegBus32<HALF_PERIOD=2> {
         wdata=bitcast<u32>(basic_peripheral_merge(old_word,
             bitcast<bits<32>>(regbus.request.payload.wdata),strobes))
     }
-    bank.cfg_half_period=extend<32>(HALF_PERIOD)
-    bank.status=bitcast<u32>(concat(zeros<29>,bitcast<bits<1>>(core.busy),bitcast<bits<1>>(core.output.valid),bitcast<bits<1>>(core.input.ready)))
-    bank.received=bitcast<u32>(extend<32>(core.output.payload))
+    bank.cfg_half_period=extend(HALF_PERIOD)
+    bank.status=bitcast<u32>(concat(zeros<29>,core.busy,core.output.valid,core.input.ready))
+    bank.received=extend<32>(core.output.payload)
     core:SpiMasterMode0<HALF_PERIOD=HALF_PERIOD> {reset_active miso_sampled}
     core.input.valid=bank.registers.events.TX.value.write_hit
     core.input.payload=bank.transmit[7:0]

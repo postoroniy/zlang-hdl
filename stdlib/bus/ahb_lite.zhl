@@ -50,7 +50,7 @@ where AW >= 1 && AW >= floor_log2(DW / 8) &&
     reg write : bit = 0
 
     active_address : bit = ahb.HSEL & ahb.HREADY & ahb.HTRANS[1]
-    alignment_mask : uint<AW> = extend<AW>((DW / 8) - 1)
+    alignment_mask : uint<AW> = extend((DW / 8) - 1)
     address_aligned : bit = (ahb.HADDR & alignment_mask) == 0
     expected_size : bits<3> = floor_log2(DW / 8)
     transfer_legal : bit = address_aligned & (ahb.HSIZE == expected_size)

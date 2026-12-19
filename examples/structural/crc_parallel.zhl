@@ -41,7 +41,7 @@ fn crc32_masks_32() -> vec<32,bits<64>> {
 fn crc32_output_32<O>(data : bits<128>, seed : bits<32>) -> bit {
     source = concat(data[31:0], seed)
     coefficients = crc32_masks_32()[O]
-    reduce(^, bitcast<vec<64,bit>>(source & coefficients))
+    parity(source & coefficients)
 }
 
 fn crc32_masks_64() -> vec<32,bits<96>> {
@@ -84,7 +84,7 @@ fn crc32_masks_64() -> vec<32,bits<96>> {
 fn crc32_output_64<O>(data : bits<128>, seed : bits<32>) -> bit {
     source = concat(data[63:0], seed)
     coefficients = crc32_masks_64()[O]
-    reduce(^, bitcast<vec<96,bit>>(source & coefficients))
+    parity(source & coefficients)
 }
 
 fn crc32_masks_128() -> vec<32,bits<160>> {
@@ -127,7 +127,7 @@ fn crc32_masks_128() -> vec<32,bits<160>> {
 fn crc32_output_128<O>(data : bits<128>, seed : bits<32>) -> bit {
     source = concat(data[127:0], seed)
     coefficients = crc32_masks_128()[O]
-    reduce(^, bitcast<vec<160,bit>>(source & coefficients))
+    parity(source & coefficients)
 }
 
 module CRCParallelWitness<N=32>

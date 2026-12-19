@@ -5,5 +5,5 @@ module ExtendedAdd {
     in  b : u8
     out y : WideSum
 
-    y = extend<16>(a + b)
+    y = extend(a + b)
 }

@@ -42,13 +42,13 @@ where HALF_PERIOD >= 1 && HALF_PERIOD <= 65535 {
     else when complete { status <- error }
     when timed_out | arbitration | occupied { state <- 0 }
     else when input.transfer {
-        state <- 1 timer <- extend<16>(HALF_PERIOD-1) stretch <- 0
-        current <- concat(bitcast<bits<7>>(input.payload.address),bitcast<bits<1>>(0))
+        state <- 1 timer <- extend(HALF_PERIOD-1) stretch <- 0
+        current <- concat(input.payload.address,0)
         data <- input.payload.data remaining <- 8 second <- 0 error <- 0
     } else when (state == 1) | (state == 2) | (state == 4) | (state == 6) {
         when timer != 0 { timer <- truncate<16>(timer-1) }
         else {
-            timer <- extend<16>(HALF_PERIOD-1)
+            timer <- extend(HALF_PERIOD-1)
             when state == 1 { state <- 2 }
             else when state == 2 { state <- 3 stretch <- 0 }
             else when state == 4 { state <- 5 stretch <- 0 }
@@ -60,7 +60,7 @@ where HALF_PERIOD >= 1 && HALF_PERIOD <= 65535 {
             stretch <- 0
             when timer != 0 { timer <- truncate<16>(timer-1) }
             else {
-                timer <- extend<16>(HALF_PERIOD-1)
+                timer <- extend(HALF_PERIOD-1)
                 when state == 5 { state <- 6 }
                 else when remaining != 0 {
                     current <- current<<1
@@ -127,8 +127,8 @@ module I2cWriteByteRegBus32<HALF_PERIOD=4> {
         wdata=bitcast<u32>(basic_peripheral_merge(old_word,
             bitcast<bits<32>>(regbus.request.payload.wdata),strobes))
     }
-    bank.cfg_half_period=extend<32>(HALF_PERIOD)
-    bank.status=bitcast<u32>(concat(zeros<26>,bitcast<bits<3>>(core.output.payload),bitcast<bits<1>>(core.busy),bitcast<bits<1>>(core.output.valid),bitcast<bits<1>>(core.input.ready)))
+    bank.cfg_half_period=extend(HALF_PERIOD)
+    bank.status=bitcast<u32>(concat(zeros<26>,core.output.payload,core.busy,core.output.valid,core.input.ready))
     bank.result=extend<32>(core.output.payload)
     core:I2cWriteByte<HALF_PERIOD=HALF_PERIOD> {reset_active scl_sampled sda_sampled}
     core.input.valid=bank.registers.events.REQUEST.value.write_hit
