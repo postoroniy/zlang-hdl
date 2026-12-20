@@ -125,8 +125,12 @@ def lint_with_verilator(
         )
     except OSError as error:
         raise ToolchainError(f"cannot execute Verilator: {error}") from error
-    if completed.returncode != 0:
-        detail = completed.stderr.strip() or completed.stdout.strip()
+    diagnostics = "\n".join(
+        output.strip() for output in (completed.stderr, completed.stdout) if output.strip()
+    )
+    warned = re.search(r"(?m)^%Warning(?:-[A-Z0-9_]+)?:", diagnostics)
+    if completed.returncode != 0 or warned is not None:
+        detail = diagnostics
         generated_text = None
         if source_map is not None:
             for path in verilog_files:

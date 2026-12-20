@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass, replace
+import re
 
 from zlang.ir import expressions as expr
 from zlang.ir import callables as ir_callables
@@ -348,6 +349,60 @@ def _module(module: ir_module.Module, ports: list[str], lines: list[str]) -> str
     return _named_module(name, ports, lines, typed_module=module)
 
 
+_GENERATED_TEMPORARY = re.compile(r"\bzlang_expr_[0-9]+\b")
+_TEMPORARY_DECLARATION = re.compile(r"  logic(?: signed)? (?:\[[0-9]+:0\] )?(zlang_expr_[0-9]+);")
+_TEMPORARY_DRIVER = re.compile(r"  assign (zlang_expr_[0-9]+)(?:\[[0-9]+ \+: [0-9]+\])? = (.*);")
+
+
+def _live_combinational_materializations(
+    declarations: list[str],
+    drivers: list[str],
+    outputs: list[str],
+    named_locals: set[str],
+) -> tuple[list[str], list[str]]:
+    """Drop unobserved private continuous drivers after output lowering.
+
+    Packed outputs can emit element assignments instead of referencing their
+    materialized whole value. Constant folding can also bypass a planned alias.
+    Only simple compiler-owned continuous drivers participate. Procedural
+    blocks, named locals, and other driver shapes are treated as live roots.
+    """
+    declared: dict[int, str] = {}
+    for i, line in enumerate(declarations):
+        match = _TEMPORARY_DECLARATION.fullmatch(line)
+        if match is not None and match[1] not in named_locals:
+            declared[i] = match[1]
+    candidates = set(declared.values())
+    if not candidates:
+        return declarations, drivers
+
+    dependencies: dict[str, set[str]] = {}
+    owned: dict[int, str] = {}
+    pending = {name for line in outputs for name in _GENERATED_TEMPORARY.findall(line)}
+    for i, line in enumerate(drivers):
+        match = _TEMPORARY_DRIVER.fullmatch(line)
+        if match is None or match[1] not in candidates:
+            pending.update(_GENERATED_TEMPORARY.findall(line))
+        else:
+            owned[i] = match[1]
+            dependencies.setdefault(match[1], set()).update(
+                _GENERATED_TEMPORARY.findall(match[2])
+            )
+    live: set[str] = set()
+    while pending:
+        name = pending.pop()
+        if name not in live:
+            live.add(name)
+            pending.update(dependencies.get(name, ()))
+    dead = dependencies.keys() - live
+    if not dead:
+        return declarations, drivers
+    return (
+        [line for i, line in enumerate(declarations) if declared.get(i) not in dead],
+        [line for i, line in enumerate(drivers) if owned.get(i) not in dead],
+    )
+
+
 def emit_combinational(module: ir_module.Module) -> str:
     """Emit one complete typed combinational module."""
 
@@ -384,6 +439,12 @@ def emit_combinational(module: ir_module.Module) -> str:
             ),
         )
     ]
+    declarations, materialized = _live_combinational_materializations(
+        declarations,
+        materialized,
+        assignments,
+        {sv_rendering._identifier(local.name) for local in module.locals},
+    )
     return _module(
         module,
         ports,

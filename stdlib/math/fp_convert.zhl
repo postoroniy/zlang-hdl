@@ -6,7 +6,7 @@ fn fp_from_integer<E,F,X=E+5>(value:bits<64>,word:bit,unsigned_integer:bit,round
     raw = bitcast<u64>(word ? (unsigned_integer ? extend<64>(value[31:0]) : signed_word) : value)
     sign = ~unsigned_integer & raw[63]
     magnitude = bitcast<bits<64>>(sign ? truncate<64>(0-raw) : raw)
-    fp_round_pack<E=E,F=F,M=64>(sign,magnitude,bitcast<sint<X>>(extend<X>(0)),rounding)
+    fp_round_pack<E=E,F=F,M=64>(sign,magnitude,0,rounding)
 }
 
 fn fp_to_integer<E,F,W=1+E+F,X=E+5>(value:bits<W>,word:bit,unsigned_integer:bit,rounding:u3) -> FpResult {

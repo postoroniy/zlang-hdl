@@ -531,6 +531,8 @@ def _render_expression(expression: expr.Expression) -> str:
         )
     if isinstance(expression, expr.Add):
         width = sv_rendering._width(expression.type)
+        if _is_exact_unsigned_add(expression):
+            return _render_unsigned_sum(expression, width)
         return (
             f"({_resize(expression.left, width)} + "
             f"{_resize(expression.right, width)})"
@@ -579,7 +581,23 @@ def _render_expression(expression: expr.Expression) -> str:
         return _resize(expression.expression, sv_rendering._width(expression.type))
     if isinstance(expression, expr.Truncate):
         width = sv_rendering._width(expression.type)
-        return f"{width}'({_expression(expression.expression)})"
+        value = expression.expression
+        if (
+            isinstance(expression.type, ir_types.UIntType)
+            and isinstance(value, expr.Add)
+            and isinstance(value.type, ir_types.UIntType)
+            and all(
+                isinstance(operand.type, ir_types.UIntType)
+                and operand.type.width <= width
+                for operand in (value.left, value.right)
+            )
+        ):
+            # Low sum bits do not depend on the carry. Size operands at
+            # the truncation width, retaining the result's context barrier.
+            # Wider operands stay on the original path because an unknown
+            # high bit can affect four-state arithmetic before truncation.
+            return _render_unsigned_sum(value, width)
+        return f"{width}'({_expression(value)})"
     if isinstance(expression, expr.FixedConvert):
         return _fixed_convert(expression)
     if isinstance(expression, expr.Mux):
@@ -669,8 +687,7 @@ def _render_expression(expression: expr.Expression) -> str:
                 "typed concat requires at least two operands"
             )
         return "{" + sv_rendering._comma_join(tuple(
-            f"{sv_rendering._width(operand.type)}'({_expression(operand)})"
-            for operand in expression.operands
+            _render_concat_operand(operand) for operand in expression.operands
         )) + "}"
     if isinstance(expression, expr.VectorConcat):
         if len(expression.operands) < 2:
@@ -686,10 +703,17 @@ def _render_expression(expression: expr.Expression) -> str:
         return f"{width}'($unsigned({_expression(expression.expression)}))"
     if isinstance(expression, expr.Bitcast):
         width = sv_rendering._width(expression.type)
-        raw = f"{width}'($unsigned({_expression(expression.expression)}))"
-        if isinstance(expression.type, (ir_types.SIntType, ir_types.FixedType)):
-            return f"$signed({raw})"
-        return raw
+        operand = expression.expression
+        rendered = _expression(operand)
+        signed = isinstance(expression.type, (ir_types.SIntType, ir_types.FixedType))
+        if _has_self_determined_packed_width(operand):
+            if signed:
+                return f"$signed({rendered})"
+            if isinstance(operand.type, (ir_types.SIntType, ir_types.FixedType)):
+                return f"$unsigned({rendered})"
+            return rendered
+        raw = f"{width}'($unsigned({rendered}))"
+        return f"$signed({raw})" if signed else raw
     if isinstance(expression, expr.Pack):
         width = sv_rendering._width(expression.type)
         return f"{width}'($unsigned({_expression(expression.expression)}))"
@@ -750,10 +774,56 @@ def _balanced_expression(elements: tuple[expr.Expression, ...]) -> str:
     )
 
 
+def _has_self_determined_packed_width(expression: expr.Expression) -> bool:
+    """Identify renderings whose SV width is already fixed by their spelling."""
+    if isinstance(expression, (expr.Constant, expr.Concat, expr.Truncate)):
+        return True
+    # A scalar slice can render as the operand itself instead of a select.
+    return (
+        isinstance(expression, expr.Slice)
+        and sv_rendering._width(expression.expression.type) > 1
+    )
+
+
+def _render_concat_operand(operand: expr.Expression) -> str:
+    rendered = _expression(operand)
+    if _has_self_determined_packed_width(operand):
+        return rendered
+    return f"{sv_rendering._width(operand.type)}'({rendered})"
+
+
+def _render_unsigned_sum(value: expr.Add, width: int) -> str:
+    # The size cast sets this addition's width. Keep separate width
+    # boundaries on nested arithmetic so lint and four-state behavior
+    # agree with the typed expression tree.
+    leaves = (expr.InputRef, expr.RegisterRef, expr.Constant, expr.VectorIndex)
+    operands = []
+    for operand in (value.left, value.right):
+        safe = isinstance(operand, leaves) or (
+            isinstance(operand, expr.Add) and _is_exact_unsigned_add(operand)
+        )
+        operands.append(_expression(operand) if safe else _resize(operand, width))
+    return f"{width}'({operands[0]} + {operands[1]})"
+
+
+def _is_exact_unsigned_add(value: expr.Add) -> bool:
+    return (
+        isinstance(value.type, ir_types.UIntType)
+        and isinstance(value.left.type, ir_types.UIntType)
+        and isinstance(value.right.type, ir_types.UIntType)
+        and value.type.width == max(value.left.type.width, value.right.type.width) + 1
+    )
+
+
 def _resize(expression: expr.Expression, width: int) -> str:
+    rendered = _expression(expression)
+    source_width = sv_rendering._width(expression.type)
+    signed = isinstance(expression.type, (ir_types.SIntType, ir_types.FixedType))
+    if signed and source_width < width and isinstance(expression, expr.Bitcast):
+        # A signed bitcast already emits an outer $signed. A materialized
+        # expression may instead render as a signal, so check its spelling.
+        if rendered.startswith("$signed("):
+            return f"{width}'({rendered})"
     return render_typed_resize(
-        _expression(expression),
-        source_width=sv_rendering._width(expression.type),
-        target_width=width,
-        signed=isinstance(expression.type, (ir_types.SIntType, ir_types.FixedType)),
+        rendered, source_width=source_width, target_width=width, signed=signed,
     )

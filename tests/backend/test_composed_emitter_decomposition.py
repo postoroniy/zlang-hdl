@@ -70,6 +70,10 @@ VERILATOR = shutil.which("verilator")
 # and all 77 bindings match after dropping the artifact hash.
 # Explicit wire nets on module inputs change only the RTL spelling and
 # linked artifact/build hashes. All four binding sets retain their source maps.
+# Fixed-width concat operands and bitcasts omit redundant casts. The complete
+# AXI/CSR RTL remains equivalent and its manifest changes only artifact and
+# build hashes, including the artifact hashes carried by its bindings.
+# SimpleDMA uses one typed width boundary for its modulo additions.
 EXPECTED_ARTIFACTS = {
     ("hierarchical_protocol.zhl", "ProtocolTop"): (
         "14044d010969be6938b1e084f7499a1c55eb9c58f33c9bda7172b00a306d5e7b",
@@ -85,13 +89,13 @@ EXPECTED_ARTIFACTS = {
         # Request/response buffers retain their frozen conservative admission
         # rule and therefore use the explicitly distinct helper family after
         # ordinary ready/valid FIFOs gained full pop/push replacement.
-        "c4cf00530d5990367e09a96ad0a0833282ce01bef321485032e5f6a716d5a389",
-        "6030055bd1532582c7e64b4e98bbd605082de9fbf6874888e7fb312eef415330",
+        "bebf41a948120b2567f68bb9af7c0253b8a4c6b0ca0a864a3cd06b672c322518",
+        "614b692f9be295026298cc565295c60d7fba2ca04a9272a3c7d70dbed5b98595",
         29,
     ),
     ("axi_csr_top.zhl", "AxiCsrTop"): (
-        "899ccc0d430dd50b82df8ed2443f72c1c7c419b819decbf3e6bc95ae51622a71",
-        "56a81b508b9d4ff7decf626e47bab82446d9b3296d0cd5fb1f6da2318d9ae0a3",
+        "612c335c94328546315fa7ed8fac42509c940e8572de32e63cd3ba4ad9ec8ffa",
+        "2a1054cccab7711da5ed78e0609b2865fed869ca9bf989f17b1c262503969ad1",
         77,
     ),
 }
@@ -164,3 +168,36 @@ def test_extracted_composed_sv_is_strict_verilator_lint_clean(
         text=True,
     )
     assert completed.returncode == 0, completed.stderr or completed.stdout
+
+
+def test_sized_slices_and_literals_do_not_repeat_casts() -> None:
+    source = """
+    module CastWidths {
+        in raw : bits<32>
+        out sign_extended : s32
+        out joined : u32
+        out low : bits<12>
+        sign_extended = extend<32>(bitcast<s12>(raw[31:20]))
+        joined = bitcast<u32>(concat(raw[31:12], zeros<12>))
+        low = raw[11:0]
+    }
+    """
+    rtl = emit_artifact(compile_source(source).ir).text
+    assert "assign sign_extended = 32'($signed(raw[31:20]));" in rtl
+    assert "assign joined = {raw[31:12], 12'd0};" in rtl
+    assert "assign low = raw[11:0];" in rtl
+
+
+def test_unsigned_sums_emit_one_width_boundary_per_addition() -> None:
+    counter = _artifact("counter.zhl", "Counter").text
+    simple = _artifact("add.zhl", "Add").text
+    extended = _artifact("extended_add.zhl", "ExtendedAdd").text
+    mapped = _artifact("mapped_sum.zhl", "MappedSum").text
+
+    assert "count <= 8'(count + 8'd1);" in counter
+    assert "assign y = 9'(a + b);" in simple
+    assert "assign y = {{7{1'b0}}, 9'(a + b)};" in extended
+    assert (
+        "assign y = 11'(10'(9'(values[0] + values[0]) + 9'(values[1] + values[1]))"
+        " + 10'(9'(values[2] + values[2]) + 9'(values[3] + values[3])));"
+    ) in mapped

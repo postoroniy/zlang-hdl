@@ -19,11 +19,17 @@ Use `--check` when no RTL should be created:
 zlang design.zhl --top Top --check
 ```
 
-Lint the generated module with Verilator:
+To check the selected specialization before publishing its RTL, enable
+Verilator lint on the compile command.
 
 ```sh
-verilator --lint-only --top-module Top build/Top.sv
+zlang design.zhl --top Top --systemverilog build/Top.sv --verilator-lint
 ```
+
+The compiler checks the staged RTL, companion files and any requested SVA
+sidecar. A missing Verilator, a warning or a tool error fails the command
+before it publishes the staged files. Ordinary compilation works without
+Verilator. Run this check again for each supported target and specialization.
 
 Project profiles can select a target and clock constraint:
 

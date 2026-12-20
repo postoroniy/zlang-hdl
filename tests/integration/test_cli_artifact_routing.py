@@ -11,8 +11,10 @@ import hashlib
 import io
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from zlang.cli import main
 
@@ -44,6 +46,36 @@ class CliArtifactRoutingTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 2)
         self.assertIn("select --check, --systemverilog", stderr.getvalue())
 
+
+    def test_lint_diagnostics_block_publication_even_on_zero_exit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "ALU.sv"
+            output.write_bytes(b"previous RTL")
+            source_map = Path(temporary) / "ALU.sv.zmap.json"
+            source_map.write_bytes(b"previous source map")
+            manifest = Path(temporary) / "ALU.json"
+            for code, returncode in (("WIDTHEXPAND", 1), ("UNSIGNED", 0)):
+                with self.subTest(code=code), patch(
+                    "zlang.toolchain.subprocess.run",
+                    return_value=subprocess.CompletedProcess(
+                        [], returncode, "", f"%Warning-{code}: synthetic lint diagnostic",
+                    ),
+                ) as lint:
+                    stderr = io.StringIO()
+                    with redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
+                        self.invoke([
+                            "--systemverilog", str(output),
+                            "--source-map", str(source_map),
+                            "--implementation-manifest", str(manifest),
+                            "--verilator-lint", "--verilator", "verilator",
+                        ])
+                    self.assertEqual(raised.exception.code, 2)
+                    self.assertIn(code, stderr.getvalue())
+                    self.assertEqual(lint.call_args.args[0][:2], ["verilator", "--lint-only"])
+                    self.assertNotIn("-Wno-fatal", lint.call_args.args[0])
+                    self.assertEqual(output.read_bytes(), b"previous RTL")
+                    self.assertEqual(source_map.read_bytes(), b"previous source map")
+                    self.assertFalse(manifest.exists())
 
     def test_explicit_backend_can_publish_structured_source_map(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

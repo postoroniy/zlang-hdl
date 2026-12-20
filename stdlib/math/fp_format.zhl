@@ -62,21 +62,21 @@ fn fp_decode<E,F,W=1+E+F,X=E+5>(value:bits<W>) -> FpDecoded<E,F> {
 }
 
 fn fp_nan<E,F,W=1+E+F>() -> bits<W> {
-    concat(bitcast<bits<1>>(0),bitcast<bits<E>>((1 << E)-1),bitcast<bits<F>>(1 << (F-1)))
+    concat(0,bitcast<bits<E>>((1 << E)-1),bitcast<bits<F>>(1 << (F-1)))
 }
 
 fn fp_infinity<E,F,W=1+E+F>(sign:bit) -> bits<W> {
-    concat(bitcast<bits<1>>(sign),bitcast<bits<E>>((1 << E)-1),zeros<F>)
+    concat(sign,bitcast<bits<E>>((1 << E)-1),zeros<F>)
 }
 
 fn fp_classify<E,F,W=1+E+F>(value:bits<W>) -> bits<10> {
     d = fp_decode<E=E,F=F>(value)
     normal = ~d.is_zero & ~d.subnormal & ~d.infinity & ~d.nan
-    concat(bitcast<bits<1>>(d.nan & ~d.signaling),bitcast<bits<1>>(d.signaling),
-        bitcast<bits<1>>(d.infinity & ~d.sign),bitcast<bits<1>>(normal & ~d.sign),
-        bitcast<bits<1>>(d.subnormal & ~d.sign),bitcast<bits<1>>(d.is_zero & ~d.sign),
-        bitcast<bits<1>>(d.is_zero & d.sign),bitcast<bits<1>>(d.subnormal & d.sign),
-        bitcast<bits<1>>(normal & d.sign),bitcast<bits<1>>(d.infinity & d.sign))
+    concat(d.nan & ~d.signaling,d.signaling,
+        d.infinity & ~d.sign,normal & ~d.sign,
+        d.subnormal & ~d.sign,d.is_zero & ~d.sign,
+        d.is_zero & d.sign,d.subnormal & d.sign,
+        normal & d.sign,d.infinity & d.sign)
 }
 
 fn fp_round_increment(sign:bit,rounding:u3,low:bits<3>,odd:bit) -> bit {

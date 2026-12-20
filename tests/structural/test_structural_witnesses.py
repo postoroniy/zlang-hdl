@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import reduce
+import json
 import operator
 from pathlib import Path
 import re
@@ -143,7 +144,6 @@ def test_round_robin_protocol_arbiter_is_a_single_deterministic_module(
                 "--lint-only",
                 "--timing",
                 "-Wall",
-                "-Wno-fatal",
                 "--top-module",
                 "RoundRobinProtocolWitness",
                 str(rtl),
@@ -180,22 +180,39 @@ def test_structural_witness_lints_with_verilator(witness, tmp_path: Path) -> Non
         ),
         encoding="utf-8",
     )
+    command = ["verilator", "--lint-only", "--timing", "-Wall", "--top-module", witness.top]
     completed = subprocess.run(
-        (
-            "verilator",
-            "--lint-only",
-            "--timing",
-            "-Wall",
-            "-Wno-fatal",
-            "--top-module",
-            witness.top,
-            str(rtl),
-        ),
-        capture_output=True,
-        text=True,
-        timeout=60,
+        [*command, str(rtl)], capture_output=True, text=True, timeout=60,
     )
-    assert completed.returncode == 0, completed.stdout + completed.stderr
+    if completed.returncode == 0:
+        assert "%Warning" not in completed.stderr
+        return
+
+    # Intentional partial use only: narrowed FIR output, a shared CRC port
+    # sized for all variants, and a constant lane selected after a vector read.
+    expected = {
+        "fir": "Bits of signal are not used: 'zlang_expr_1'[35:32]",
+        "crc_parallel": "Bits of signal are not used: 'data'[127:32]",
+        "multidimensional_index": "Bits of signal are not used: 'zlang_expr_3'[31:16,7:0]",
+    }
+    warnings = re.findall(
+        r"^%Warning-UNUSEDSIGNAL: .*?:(\d+):\d+: (.*)$",
+        completed.stderr, re.MULTILINE,
+    )
+    diagnostics = [line for line in completed.stderr.splitlines() if line.startswith("%")]
+    assert witness.slug in expected and len(warnings) == 1, completed.stderr
+    line, message = warnings[0]
+    assert message == expected[witness.slug], completed.stderr
+    assert len(diagnostics) == 2 and diagnostics[-1] == "%Error: Exiting due to 1 warning(s)", completed.stderr
+    waiver = tmp_path / "intentional_unused_bits.vlt"
+    waiver.write_text(
+        "`verilator_config\n"
+        f"lint_off -rule UNUSEDSIGNAL -file {json.dumps(str(rtl))} -lines {line}\n"
+    )
+    strict = subprocess.run(
+        [*command, str(waiver), str(rtl)], capture_output=True, text=True, timeout=60,
+    )
+    assert strict.returncode == 0 and "%Warning" not in strict.stderr, strict.stdout + strict.stderr
 
 
 @pytest.mark.parametrize("witness", WITNESSES, ids=lambda item: item.slug)

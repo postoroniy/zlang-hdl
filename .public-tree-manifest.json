@@ -259,12 +259,12 @@
     {
       "mode": "0644",
       "path": "docs/ZLang-HDL-User-Guide.pdf",
-      "sha256": "4c0da7e226133862149aa639b3556c00e8b06a7fc80feaab6d866790b35dc844"
+      "sha256": "137b492fa05bb95fdacc735fc4e349ad7b2c2abe4ad6a38ac398d2f4402c418c"
     },
     {
       "mode": "0644",
       "path": "docs/backends-tooling.md",
-      "sha256": "35e224d05178d271adf34503f3b0a4af9cb716cb63d0897356a36244641eb985"
+      "sha256": "0f4e92a2d429341f43cffb4b1f848130930edeb7bf1d86431482a71ca313790e"
     },
     {
       "mode": "0644",
@@ -2269,7 +2269,7 @@
     {
       "mode": "0644",
       "path": "release/status.json",
-      "sha256": "d9fe99b4fd9ab89740c9cae5b5ac1a86b0c91c379e1e287a7b0217fb83219cf4"
+      "sha256": "dd50f34e1a3573212838f283cf6ff7cc45edf527f06d8c2951c0bbbd9047fbd9"
     },
     {
       "mode": "0644",
@@ -2649,12 +2649,12 @@
     {
       "mode": "0644",
       "path": "stdlib/math/fp_convert.zhl",
-      "sha256": "695365de1099d559ce939cf84a919f591eafba21d817de550171301dbe06dbcf"
+      "sha256": "a2f29293dbd94ecb0a92f1fff018cdf85afb1a3dc135c3591a26dbd3891c31e3"
     },
     {
       "mode": "0644",
       "path": "stdlib/math/fp_format.zhl",
-      "sha256": "609a0157ca3463664bc7a9690ec0dcddf743a829ade9625be7c82f01e038e634"
+      "sha256": "689c0d611abb2a47d7b9c87f47aa315ca4cef36271883d48b36f34fdeb8e6de3"
     },
     {
       "mode": "0644",
@@ -2714,7 +2714,7 @@
     {
       "mode": "0644",
       "path": "stdlib/soc/rv32i.zhl",
-      "sha256": "0afa50655cb0c27e928cf0a1ff6ad929cc69c279d56ce544e7ea1f01cb1bd1b0"
+      "sha256": "725742719501a7d81fb6bbd034705ebe6f72bb42ddf4eb21eae15935c7d826aa"
     },
     {
       "mode": "0644",
@@ -2834,7 +2834,7 @@
     {
       "mode": "0644",
       "path": "tests/backend/test_composed_emitter_decomposition.py",
-      "sha256": "aa53cca6c1f9882389c18d0de890b13027c4ddd5ea0569be9dc4b3a5ff39e134"
+      "sha256": "3248c3e893ef42730cbd499f589e8f55b800b18d8912482768cb0f02c80f6731"
     },
     {
       "mode": "0644",
@@ -3314,7 +3314,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_cli_artifact_routing.py",
-      "sha256": "d40fcdb45bd056136d944b03f8749b2fac461b6e1c2f3615bffbce103d570a68"
+      "sha256": "758f416d54806447ef72dbb7c4ae908dd83ada1eb6c3d2e3d5003be44f551036"
     },
     {
       "mode": "0644",
@@ -5829,7 +5829,7 @@
     {
       "mode": "0644",
       "path": "tests/structural/test_structural_witnesses.py",
-      "sha256": "f3c9e3e26da8615976ba089de77d34b6724bf310f803d13106aef371f88f124b"
+      "sha256": "0e13d5bfcfc3f8fa8e06be5f251c2383141c4873e681eeaa3747ca1f69b38da2"
     },
     {
       "mode": "0644",
@@ -6594,7 +6594,7 @@
     {
       "mode": "0664",
       "path": "zlang/backend/systemverilog/expression.py",
-      "sha256": "77107a5e4c366ef6bc3a8603050ba3bd218cf84a42a354fa646abbd219eb89f6"
+      "sha256": "622626c8b8a441d68b68c69a1def11b6b76a8bee35bcc7fa05797581d63f67d3"
     },
     {
       "mode": "0644",
@@ -6669,7 +6669,7 @@
     {
       "mode": "0644",
       "path": "zlang/backend/systemverilog/module_rendering.py",
-      "sha256": "35d9533b1cd9cf3150e4304bf53dd9f7ec95735bbe00637b6a1e7cd296195e86"
+      "sha256": "9adc9e2109f0ad2d617f8f182b1a4f8f2026fc16ff601e84b86a1a4062e68e39"
     },
     {
       "mode": "0644",
@@ -8604,7 +8604,7 @@
     {
       "mode": "0644",
       "path": "zlang/toolchain.py",
-      "sha256": "b34373c1d43b1fbc9b171f6e83f5794c0c9e2f1c43c3b2b95133a825ff3de1ad"
+      "sha256": "280b1c3a6b25c48ddbedebf3a0f4f6cfe0aabf16d7047610016e12294b2217dc"
     },
     {
       "mode": "0644",

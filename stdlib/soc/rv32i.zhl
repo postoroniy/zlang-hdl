@@ -95,7 +95,7 @@ module SocRv32i {
     target = jalr ? (truncate<32>(a + bitcast<u32>(imm_i)) & 0xfffffffe) :
                     truncate<32>(pc + bitcast<u32>(jal ? imm_j : imm_b))
     next_pc = control_transfer ? target : pc4
-    instruction_unaligned = control_transfer & (bitcast<bits<32>>(target)[1:0] != 0)
+    instruction_unaligned = control_transfer & (target[1:0] != 0)
 
     data_addr = truncate<32>(a + bitcast<u32>(store ? imm_s : imm_i))
     byte_offset = truncate<2>(data_addr)
@@ -147,7 +147,7 @@ module SocRv32i {
     }
     when (phase == 5) & ~reset_active {
         pc <- boot_address
-        phase <- (bitcast<bits<32>>(boot_address)[1:0] == 0) ? 0 : 4
+        phase <- (boot_address[1:0] == 0) ? 0 : 4
     } else when bad {
         phase <- 4
         cause <- fetch_error ? 1 : (data_error ? (store ? 7 : 5) :
