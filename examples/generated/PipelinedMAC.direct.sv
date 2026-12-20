@@ -19,7 +19,7 @@ module PipelinedMAC (
     end else begin
       pipeline_0_s1 <= ({{8{1'b0}}, a} * {{8{1'b0}}, b});
       pipeline_1_s1 <= c;
-      pipeline_2_s1 <= ({{1{1'b0}}, pipeline_0_s1} + {{1{1'b0}}, pipeline_1_s1});
+      pipeline_2_s1 <= 17'(pipeline_0_s1 + pipeline_1_s1);
     end
   end
   assign y = pipeline_2_s1;

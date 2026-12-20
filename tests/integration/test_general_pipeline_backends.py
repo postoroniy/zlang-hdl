@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -87,10 +88,14 @@ def test_direct_sv_contains_real_internal_boundaries() -> None:
     # to the final add.  The production backend does not contain a single full
     # expression followed by two empty output-delay stages.
     assert direct.count("always_ff") == 1
-    assert direct.count(" <= (") >= 3
-    assert "pipeline_0_s1 <= " in direct
-    assert "pipeline_1_s1 <= " in direct
-    assert "pipeline_5_s1 <= " in direct
+    updates = dict(re.findall(r"(?m)^\s+(pipeline_\w+) <= ([^;]+);$", direct))
+    assert updates["pipeline_0_s1"].count(" * ") == 2
+    assert " + " in updates["pipeline_0_s1"]
+    assert updates["pipeline_1_s1"] == "e"
+    assert " * " in updates["pipeline_2_s1"]
+    assert updates["pipeline_3_s1"] == "f"
+    assert updates["pipeline_4_s1"] == "pipeline_3_s1"
+    assert "pipeline_2_s1 + pipeline_4_s1" in updates["pipeline_5_s1"]
     assert "requested_latency=3" in result.pipeline_report
     assert "scheduler=dag_partition_v1" in result.pipeline_report
     assert "cost_source=structural_estimate" in result.pipeline_report
@@ -110,7 +115,9 @@ def test_shared_dag_node_is_materialized_once_in_direct_sv() -> None:
     result = compile_source(source)
     direct = emit_experimental(result.ir)
     assert direct.count("assign zlang_stage_expr_0 = ") == 1
-    assert direct.count("zlang_stage_expr_0}") == 2
+    assert "pipeline_0_s1 <= 17'(zlang_stage_expr_0 + c);" in direct
+    assert "pipeline_1_s1 <= 17'(zlang_stage_expr_0 + d);" in direct
+    assert direct.count("zlang_stage_expr_0") == 4
 
 
 @pytest.mark.skipif(shutil.which("yosys") is None, reason="Yosys required")

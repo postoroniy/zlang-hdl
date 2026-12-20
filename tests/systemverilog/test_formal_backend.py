@@ -155,9 +155,9 @@ class DirectSystemVerilogFormalTests(unittest.TestCase):
             return mutated
 
         mutations = (
-            (mutate(rule, "count} + 9'd1", "count} - 9'd1"),
+            (mutate(rule, "count + 8'd1", "count - 8'd1"),
              RULE_HARNESS, "DirectRuleFormal", "arithmetic"),
-            (mutate(counter, "count <= 8'(({{1{1'b0}}, count} + 9'd1));", "count <= count;"),
+            (mutate(counter, "count <= 8'(count + 8'd1);", "count <= count;"),
              COUNTER_HARNESS, "DirectStateFormal", "state_transition"),
             (mutate(fifo, "count <= count + 1'b1", "count <= count - 1'b1"),
              FIFO_HARNESS, "DirectFifoFormal", "fifo_accounting"),

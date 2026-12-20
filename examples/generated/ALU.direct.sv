@@ -7,6 +7,6 @@ module ALU (
 );
   // Generated from backend-independent typed ZLang IR.
   // ZLang IR output: y
-  assign y = ((op) == 3'd0 ? 32'(({{1{1'b0}}, a} + {{1{1'b0}}, b})) : ((op) == 3'd1 ? ((a) - (b)) : ((op) == 3'd2 ? ((a) & (b)) : ((op) == 3'd3 ? ((a) | (b)) : 32'd0))));
+  assign y = ((op) == 3'd0 ? 32'(a + b) : ((op) == 3'd1 ? ((a) - (b)) : ((op) == 3'd2 ? ((a) & (b)) : ((op) == 3'd3 ? ((a) | (b)) : 32'd0))));
 endmodule
 `default_nettype wire

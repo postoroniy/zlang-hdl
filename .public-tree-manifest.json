@@ -1464,7 +1464,7 @@
     {
       "mode": "0644",
       "path": "examples/generated/ALU.direct.sv",
-      "sha256": "186e95f6098efc5322556b961ede9ec385ea76b94b6caef329408220c1e0a0e9"
+      "sha256": "b42ca5ebe9adda335245c4b9c954b36fb5fa53b80486ed73be96449b11f81ef3"
     },
     {
       "mode": "0644",
@@ -1574,7 +1574,7 @@
     {
       "mode": "0644",
       "path": "examples/generated/PipelinedMAC.direct.sv",
-      "sha256": "32a49c712631f4a39e0ff3e09d2e5eef68f47af48be69e762b62cf37e8925e57"
+      "sha256": "a40e25a15bbabdbe551ef378fc14eb8b85bbd20e6b3c148298592a04e460de8b"
     },
     {
       "mode": "0644",
@@ -1589,7 +1589,7 @@
     {
       "mode": "0644",
       "path": "examples/generated/RuleCounter.direct.sv",
-      "sha256": "163312e3549f256af97363b2f29d88eaff67e282dd53da1c7de738720d648525"
+      "sha256": "8885f7bb94db42894bc4da4a85728585f49eb5f2c541fc0ccb9538c201771882"
     },
     {
       "mode": "0644",
@@ -3654,7 +3654,7 @@
     {
       "mode": "0644",
       "path": "tests/integration/test_general_pipeline_backends.py",
-      "sha256": "77bf22b1d2b38ee15311a68a082197919888a2a22d8eb68a491ee783cd2bca92"
+      "sha256": "8b64bc9d1f4d791431a183b6570d03efdb6da8c8abe2c2a8dd429b6e8ebf5300"
     },
     {
       "mode": "0644",
@@ -5949,7 +5949,7 @@
     {
       "mode": "0644",
       "path": "tests/systemverilog/test_formal_backend.py",
-      "sha256": "96ee602a7be233a15477eb81fec23cc1b7a7688f1523ba8e5e0b5868723964db"
+      "sha256": "bb04bfe367200b2a87fe0aed74a9aeae69badbf078832dd32ac0598f8a2e2ead"
     },
     {
       "mode": "0644",
