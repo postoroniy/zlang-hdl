@@ -9,6 +9,8 @@ import sys
 
 from tools.stdlib_formal_coverage import (
     EVIDENCE,
+    component_compiler_sha256,
+    component_recipe_sha256,
     ROOT,
     STDLIB,
     catalog,
@@ -119,3 +121,105 @@ def test_junit_evidence_rejects_failed_and_skipped_cases(tmp_path: Path) -> None
     )
     assert command.returncode != 0
     assert "formal evidence cases did not pass" in command.stderr
+
+def test_component_evidence_requires_current_proof_receipt() -> None:
+    key = "std.peripheral.pwm::module:Pwm16"
+    case = EVIDENCE[key]["case"]
+    source = "stdlib/peripheral/pwm.zhl"
+    digest = hashlib.sha256((ROOT / source).read_bytes()).hexdigest()
+    confirmed = {case: (source, digest)}
+    dependency = ROOT / "stdlib/peripheral/regbus.zhl"
+    imports = (
+        '{"std.peripheral.pwm": "' + digest + '", "std.peripheral.regbus": "'
+        + hashlib.sha256(dependency.read_bytes()).hexdigest() + '"}'
+    )
+    receipt = {
+        "source": source,
+        "source_sha256": digest,
+        "selected_ir": "selected:" + "1" * 64,
+        "rtl_sha256": "2" * 64,
+        "harness_sha256": "3" * 64,
+        "proof_input_sha256": "4" * 64,
+        "recipe_sha256": component_recipe_sha256(),
+        "compiler_sha256": component_compiler_sha256(),
+        "result": "proven",
+        "mutation_result": "failed",
+        "dependencies": imports,
+        "tool_versions": '{"yosys": "test fixture"}',
+    }
+
+    def entry(receipts):
+        return next(row for row in catalog(confirmed, receipts)["entries"] if row["identity"] == key)
+
+    assert entry({})["status"] == "evidence-unchecked"
+    result = entry({case: receipt})
+    assert result["status"] == "partial"
+    assert result["proof_level"] == "proven"
+    assert result["receipt"] == receipt
+    for key_to_change, value in (
+        ("recipe_sha256", "0" * 64),
+        ("compiler_sha256", "0" * 64),
+        ("result", "bounded_pass"),
+        ("dependencies", imports.replace(hashlib.sha256(dependency.read_bytes()).hexdigest(), "0" * 64)),
+        ("mutation_result", "unknown"),
+    ):
+        wrong = {**receipt, key_to_change: value}
+        assert entry({case: wrong})["status"] == "evidence-unchecked"
+
+
+def test_formal_campaign_inventory_has_a_disposition_for_every_module() -> None:
+    modules = [e for e in catalog()["entries"] if "::module:" in e["identity"]]
+    assert modules
+    for module in modules:
+        assert module["proof_owner"].startswith("stdlib/")
+        if module["disposition"] == "open-proof-gap":
+            assert module["proof_gap"]
+        elif module["disposition"] == "formal-contract":
+            assert module["case"]
+        else:
+            assert module["disposition"] == "declaration-validation"
+            assert module["status"] == "static-only"
+
+
+def test_formal_campaign_checks_freshness_and_shard_admission(tmp_path, monkeypatch) -> None:
+    from argparse import Namespace
+    from datetime import datetime, timezone
+    import json
+
+    import pytest
+
+    from tools import stdlib_formal_campaign as campaign
+
+    now = datetime(2026, 12, 22, 16, tzinfo=timezone.utc)
+    artifact = {
+        "name": campaign.ARTIFACT,
+        "expired": False,
+        "workflow_run": {"head_branch": "main", "id": 1},
+        "created_at": "2026-12-21T17:00:00Z",
+    }
+    assert not campaign.freshness([artifact], now=now, run_id=2, branch="main")
+    assert "No prior" in campaign.freshness([artifact], now=now, run_id=1, branch="main")
+    stale = {**artifact, "created_at": "2026-12-21T15:59:59Z"}
+    assert "24-hour freshness gap" in campaign.freshness([stale], now=now, run_id=2, branch="main")
+    profiles = campaign.seeded_profiles("replay")
+    assert profiles == campaign.seeded_profiles("replay")
+    assert profiles["pwm-duty"] in {0, 1, 3, 4} and profiles["ram-width"] != 3
+
+    expected = {"revision": "a" * 40, "seed": "replay"}
+    monkeypatch.setattr(campaign, "identity", lambda *_: expected)
+    args = Namespace(directory=tmp_path, output=tmp_path / "result.json", **expected)
+    with pytest.raises(ValueError, match="missing formal campaign shard"):
+        campaign.collect(args)
+    shard = tmp_path / "one"
+    shard.mkdir()
+    report = shard / "shard.json"
+    report.write_text(json.dumps({"identity": {**expected, "seed": "stale"}, "lane": "canonical"}))
+    with pytest.raises(ValueError, match="stale shard"):
+        campaign.collect(args)
+    report.write_text(json.dumps({"identity": expected, "lane": "canonical"}))
+    duplicate = tmp_path / "duplicate"
+    duplicate.mkdir()
+    (duplicate / "shard.json").write_bytes(report.read_bytes())
+    with pytest.raises(ValueError, match="duplicate"):
+        campaign.collect(args)
+    assert not args.output.exists()

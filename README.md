@@ -105,6 +105,8 @@ The [release process](docs/release-process.md) describes non-publishing validati
 and the separately authorized signed-tag/publication steps.
 Read the [stdlib qualification boundaries](docs/stdlib-formal-coverage.md) before
 treating source availability as proof for a chosen specialization.
+The [formally verified component contracts](docs/stdlib-component-proofs.md) list
+the exact FIR, PWM, SECDED, FIFO, SRAM, dual-port memory and CRC-32 profiles covered.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for DCO and test expectations,
 [SUPPORT.md](SUPPORT.md) for community help and [SECURITY.md](SECURITY.md)

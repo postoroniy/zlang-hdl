@@ -50,20 +50,6 @@ jobs:
           command -v btormc
           command -v btorsim
           command -v avy
-      - name: Run executable contracts and fail-closed coverage inventory
-        run: |
-          mkdir -p build/stdlib-formal-tmp
-          python -m pytest -p tools.pytest_no_skips -q \
-            -o junit_family=legacy \
-            tests/integration/test_stdlib_axi4_z3.py \
-            tests/integration/test_stdlib_stream_z3.py \
-            tests/integration/test_stdlib_formal_coverage.py \
-            tests/integration/test_ztpu_axi_burst.py::test_root_ready_valid_safety_verification_executes_with_real_sby_z3 \
-            --basetemp=build/stdlib-formal-tmp \
-            --junitxml=build/stdlib-formal.xml
-          python tools/stdlib_formal_coverage.py \
-            --junit build/stdlib-formal.xml \
-            > build/stdlib-formal-coverage.json
       - name: Replay one immutable bundle through separate SMT solver executions
         run: |
           mkdir -p build/formal-solver-matrix
@@ -99,15 +85,12 @@ jobs:
             --expect failed --depth 16 --timeout 60 --jobs 2 \
             --work-root build/formal-solver-matrix/engine-rare-work \
             --output build/formal-solver-matrix/engine-rare.json
-      - name: Retain coverage, solver traces and test result
+      - name: Retain solver and engine evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: stdlib-formal-${{ github.run_id }}
           path: |
-            build/stdlib-formal.xml
-            build/stdlib-formal-coverage.json
-            build/stdlib-formal-tmp/
             build/formal-solver-matrix/*.json
             build/formal-solver-matrix/*-work/
           if-no-files-found: warn

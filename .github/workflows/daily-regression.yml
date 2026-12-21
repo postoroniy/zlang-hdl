@@ -11,6 +11,16 @@ on:
         required: false
         type: string
 
+      formal_only:
+        description: "Replay only the stdlib formal campaign"
+        required: false
+        type: boolean
+        default: false
+      formal_seed:
+        description: "Optional exact seed from a previous formal run"
+        required: false
+        type: string
+
 permissions:
   contents: read
 
@@ -23,18 +33,40 @@ jobs:
     timeout-minutes: 5
     outputs:
       master_seed: ${{ steps.select.outputs.master_seed }}
+      formal_seed: ${{ steps.select.outputs.formal_seed }}
     steps:
       - id: select
         name: Select and record the run seed
         env:
           REQUESTED_SEED: ${{ inputs.master_seed }}
+          FORMAL_SEED_OVERRIDE: ${{ inputs.formal_seed }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
           seed="${REQUESTED_SEED:-$(date -u +%Y%m%d)}"
+          if [[ ! "$seed" =~ ^[A-Za-z0-9._:-]{1,96}$ ]]; then
+            echo 'Invalid master seed: use letters, digits, or ._:-' >&2
+            exit 1
+          fi
           printf 'master_seed=%s\n' "$seed" >> "$GITHUB_OUTPUT"
           printf 'Master seed: %s\n' "$seed"
           printf 'Master seed: `%s`\n' "$seed" >> "$GITHUB_STEP_SUMMARY"
+          slot=manual
+          case "$SCHEDULE" in
+            "17 3 * * *") slot=0317 ;;
+            "37 15 * * *") slot=1537 ;;
+          esac
+          default_formal_seed=$(printf '%s\n%s\n' "$seed" "$slot" | sha256sum | cut -d' ' -f1)
+          formal_seed="${FORMAL_SEED_OVERRIDE:-$default_formal_seed}"
+          if [[ "$formal_seed" =~ ^[A-Za-z0-9._:-]{1,96}$ ]]; then
+            printf 'formal_seed=%s\n' "$formal_seed" >> "$GITHUB_OUTPUT"
+            printf 'Formal seed: `%s` (slot %s)\n' "$formal_seed" "$slot" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Invalid formal seed' >&2
+            exit 1
+          fi
 
   deterministic:
+    if: github.event_name != 'workflow_dispatch' || !inputs.formal_only
     needs: seed
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -80,6 +112,7 @@ jobs:
           retention-days: 14
 
   random:
+    if: github.event_name != 'workflow_dispatch' || !inputs.formal_only
     needs: seed
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -117,4 +150,94 @@ jobs:
           name: daily-random-${{ matrix.suite }}-${{ matrix.shard }}-${{ github.run_id }}
           path: build/random-failures/
           if-no-files-found: warn
+          retention-days: 14
+
+  stdlib-formal:
+    needs: seed
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [canonical, seeded]
+    env:
+      FORMAL_SEED: ${{ needs.seed.outputs.formal_seed }}
+      FORMAL_DIRECTORY: build/stdlib-formal-${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: YosysHQ/setup-oss-cad-suite@c7845bc0d335c8076aa22047e85972caa8a916df # v4
+        with:
+          github-token: ${{ github.token }}
+          version: "2026-10-21"
+      - name: Install public test dependencies
+        run: make -s ci-bootstrap
+      - name: Check age of the previous complete campaign
+        if: matrix.lane == 'canonical'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+              -f name=stdlib-formal-complete -f per_page=100 > "$RUNNER_TEMP/prior-stdlib-formal.json"; then
+            python -m tools.stdlib_formal_campaign freshness \
+              --artifacts "$RUNNER_TEMP/prior-stdlib-formal.json" \
+              --run-id "$GITHUB_RUN_ID" --branch "$DEFAULT_BRANCH"
+          else
+            echo "::warning::Could not check the 24-hour formal freshness window."
+          fi
+      - name: Execute formal shard
+        run: |
+          python -m tools.stdlib_formal_campaign run --lane "${{ matrix.lane }}" \
+            --seed "$FORMAL_SEED" --revision "$GITHUB_SHA" --directory "$FORMAL_DIRECTORY"
+      - name: Retain formal shard receipts and traces
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: stdlib-formal-shard-${{ github.run_attempt }}-${{ matrix.lane }}
+          path: ${{ env.FORMAL_DIRECTORY }}/
+          if-no-files-found: error
+          retention-days: 14
+
+  stdlib-formal-report:
+    needs: [seed, stdlib-formal]
+    if: always() && needs.seed.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      FORMAL_SEED: ${{ needs.seed.outputs.formal_seed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: make -s ci-bootstrap
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: stdlib-formal-shard-${{ github.run_attempt }}-*
+          path: build/stdlib-formal-shards
+      - name: Validate formal campaign and coverage
+        run: |
+          python -m tools.stdlib_formal_campaign collect --seed "$FORMAL_SEED" \
+            --revision "$GITHUB_SHA" --directory build/stdlib-formal-shards \
+            --output build/stdlib-formal-complete.json
+      - name: Retain complete formal campaign
+        if: always() && hashFiles('build/stdlib-formal-complete.json') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: stdlib-formal-complete
+          path: build/stdlib-formal-complete.json
+          overwrite: true
+          if-no-files-found: error
           retention-days: 14

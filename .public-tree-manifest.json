@@ -59,7 +59,7 @@
     {
       "mode": "0644",
       "path": ".github/workflows/daily-regression.yml",
-      "sha256": "095d719a8f63155c4a28462647fb054272584aeb860d086e2ef233222ee15566"
+      "sha256": "50b2fce771368f9a9cf1626b39c879fe935dfe4352dad742ece112a5f4fa5d04"
     },
     {
       "mode": "0664",
@@ -94,7 +94,7 @@
     {
       "mode": "0644",
       "path": ".github/workflows/stdlib-formal-nightly.yml",
-      "sha256": "0b6729e46e94c15ef598e0a4170497a8fc03d09b92ac81d81306563354b527b0"
+      "sha256": "3e4b9067e7228ff29f829c14d84c3118a1d60261a93f4359dd8fbfa02ef4f446"
     },
     {
       "mode": "0644",
@@ -214,7 +214,7 @@
     {
       "mode": "0644",
       "path": "README.md",
-      "sha256": "7c46889397b65f3bf9f8065bbca4a85ce4a7552654ce4b39db54fbdc72b66402"
+      "sha256": "c4474e210d7b76e1bcb2134d9880cca3a5b3ecb693c8213ba1a011c9ce998d52"
     },
     {
       "mode": "0644",
@@ -590,6 +590,11 @@
       "mode": "0644",
       "path": "docs/stdlib-api.md",
       "sha256": "7276de7e7389a7831ad0ce333ad30bcc39fdffc3f1678d946232ca8d5b5f0bb3"
+    },
+    {
+      "mode": "0644",
+      "path": "docs/stdlib-component-proofs.md",
+      "sha256": "4ac8d0de1d9ccb6205ff475b89bd8d10e1665885d2e0686ce80ad0267ccdf59f"
     },
     {
       "mode": "0644",
@@ -4138,8 +4143,13 @@
     },
     {
       "mode": "0644",
+      "path": "tests/integration/test_stdlib_component_proofs.py",
+      "sha256": "083531bffb8510321b92987ecabf72cd574d48e54bd25ddee8ed3d35568531c1"
+    },
+    {
+      "mode": "0644",
       "path": "tests/integration/test_stdlib_formal_coverage.py",
-      "sha256": "c2439757f1fca11adc5d33df55cf3b00ab0f6ecba921daaf7818912de1ef1f45"
+      "sha256": "99d8e4245f2188e3f7b6e5292b441bf7f4e439511eb560a22f5d2dea69bb5c70"
     },
     {
       "mode": "0644",
@@ -6418,8 +6428,13 @@
     },
     {
       "mode": "0644",
+      "path": "tools/stdlib_formal_campaign.py",
+      "sha256": "8fcc1d63a29beea0c60d2486e35186c5ca4be9e6d8e688acbaed55664008c778"
+    },
+    {
+      "mode": "0644",
       "path": "tools/stdlib_formal_coverage.py",
-      "sha256": "a68f00e65e5ba2f0a255d34948c51ef4b4369549d09d1e52acb757c5e9a509d3"
+      "sha256": "221f2c8525858752b630a3c9571fd94d253bb87208cfcd5b433be883c4169715"
     },
     {
       "mode": "0644",
