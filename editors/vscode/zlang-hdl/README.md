@@ -104,7 +104,9 @@ After installation, run **Developer: Reload Window** and close/reopen waveform
 tabs. Installing another VSIX does not replace JavaScript in an already open
 webview. The extension version alone is not a build identity.
 
-From a repository checkout, use Node 22 and the checked-in dependency lockfile.
+Use the checked-in dependency lockfile for local development. The VS Code
+host smoke tests require Node.js 24.5 or newer. CI and release validation
+use the Node.js 24 version recorded in `editor-toolchain.json`.
 The extension supports the current stable VS Code release and later compatible
 1.x releases; the checked toolchain currently names VS Code 1.141.0. Build tools
 are dev-only and are not shipped inside the VSIX.

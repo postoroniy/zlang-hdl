@@ -49,12 +49,12 @@
     {
       "mode": "0644",
       "path": ".github/workflows/ci.yml",
-      "sha256": "8b42fa5289ac2c60f104c5d328add406d29dc0cf7131edfb7b365bfbf52418bd"
+      "sha256": "52dfefb82e5063e1a419291d60782a39bdcbf5169f2ca02dfb8c8e4f0f4d3900"
     },
     {
       "mode": "0664",
       "path": ".github/workflows/codeql.yml",
-      "sha256": "7c6df05a163d905b1d9919abc0758b34efc3c3093f3cf7b88c0a6e08b3b5f2a6"
+      "sha256": "034e8ad332f1f4aa10e3312efcb38465a43e688e4b8ecc5e89b4eb577facaf53"
     },
     {
       "mode": "0644",
@@ -84,7 +84,7 @@
     {
       "mode": "0644",
       "path": ".github/workflows/release.yml",
-      "sha256": "cc723bf547cb2cc0007c982ade68e73fb1685a9343a1900704ea1f5ce2db9572"
+      "sha256": "2f5888e652e8ee338fdb8cb8118189ae449ab02f047b933d6823ae207dec9779"
     },
     {
       "mode": "0644",
@@ -729,7 +729,7 @@
     {
       "mode": "0644",
       "path": "editors/vscode/zlang-hdl/README.md",
-      "sha256": "ca2aac42344bf4b12e3a0b714119dfbc83eb012dcc44f347442894bba07a94ee"
+      "sha256": "fc2c87a0ec03f91b37543fb6550373ea6eb729efa610213b5d871a2ac3b1d39b"
     },
     {
       "mode": "0644",
@@ -744,7 +744,7 @@
     {
       "mode": "0644",
       "path": "editors/vscode/zlang-hdl/editor-toolchain.json",
-      "sha256": "b7f8afe58a928cb8869ca38bd32e53a1442d98e4adf31a20a071485a8f3aeac6"
+      "sha256": "5121fd0ade8d0a27cabca1d96b85c32c9309441484d7d0dfa741681e7dc7d384"
     },
     {
       "mode": "0644",
@@ -764,12 +764,12 @@
     {
       "mode": "0644",
       "path": "editors/vscode/zlang-hdl/package-lock.json",
-      "sha256": "77caa744cea8e6a11060827fc5764768137ef6f66215bf1c0919f351321c1c60"
+      "sha256": "416dd2aaa4d4b0e5ea2b3ddb1563a0040252671b1d5d67b9c1ce3c101ab2d37e"
     },
     {
       "mode": "0644",
       "path": "editors/vscode/zlang-hdl/package.json",
-      "sha256": "da07b2defad80b9fb6d5df403bc9804e4039b8944aeea989b2cb8f24004850de"
+      "sha256": "4d5ee48a2e67ff80e25157744da86324ee2a552b1aa317a3358e3ca5b8050bd2"
     },
     {
       "mode": "0644",
@@ -2229,7 +2229,7 @@
     {
       "mode": "0644",
       "path": "pyproject.toml",
-      "sha256": "785477c21e9416a7a0ad4deb7d72ffff784bd45985541881d2f0ba4600932b19"
+      "sha256": "7c7797fead827e0a0817a7933911c35313a39505f46000c23859f7adf6de38a5"
     },
     {
       "mode": "0644",
@@ -4674,7 +4674,7 @@
     {
       "mode": "0664",
       "path": "tests/release/test_ci_contract.py",
-      "sha256": "cc1c6f003cbc63289c010ff20c7425ef4797707b8ac46c93902b77b4e683cce7"
+      "sha256": "3105164397743ee0d22ef2a0b03b33efc8405b38c461d7bfcc8a740bf53784c0"
     },
     {
       "mode": "0644",

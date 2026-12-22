@@ -121,7 +121,21 @@ def test_dependency_pins_have_one_repository_owner() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     test_dependencies = set(project["project"]["optional-dependencies"]["test"])
     assert "build==1.6.1" in test_dependencies
-    assert "PyYAML==6.0.4" in test_dependencies
+    assert "PyYAML==6.0.5" in test_dependencies
+    editor_toolchain = json.loads(
+        (ROOT / "editors/vscode/zlang-hdl/editor-toolchain.json").read_text(encoding="utf-8"),
+    )
+    node = editor_toolchain["node"]
+    assert re.fullmatch(r"24\.\d+\.\d+", node) and int(node.split(".")[1]) >= 5
+    for name in ("ci.yml", "release.yml"):
+        workflow = yaml.load(
+            (ROOT / ".github/workflows" / name).read_text(encoding="utf-8"), Loader=yaml.BaseLoader,
+        )
+        node_pins = [
+            step["with"]["node-version"] for job in workflow["jobs"].values() for step in job.get("steps", ())
+            if step.get("uses", "").startswith("actions/setup-node@")
+        ]
+        assert node_pins == [node], name
     status = json.loads((ROOT / "release/status.json").read_text(encoding="utf-8"))
     _check_solver_pin(project, status["eda_toolchain"])
     assert project["project"]["optional-dependencies"]["formal"] == [
